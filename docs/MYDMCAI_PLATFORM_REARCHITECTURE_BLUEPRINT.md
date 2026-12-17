@@ -1,109 +1,176 @@
-# MyDMC.ai — Enterprise Multi-Tenant SaaS Re-Architecture Blueprint (`UnoERP` ➔ `MyDMC.ai`)
+# MyDMC.ai — Master Multi-Tenant Architecture, JSON Workflow Engine, MonsterASP Deployment, Feature-Flag Matrix & 8-Sprint Development Plan
 
-- **Target GitHub Repository:** [GErsenCelebi/MyDMCAI](https://github.com/GErsenCelebi/MyDMCAI)
-- **Target GitHub Projects Hub:** [GErsenCelebi/MyDMCAI Projects](https://github.com/GErsenCelebi/MyDMCAI/projects)
-- **Target GitHub Wiki:** [GErsenCelebi/MyDMCAI Wiki](https://github.com/GErsenCelebi/MyDMCAI/wiki)
-- **Co-Engineered & Assigned Federated Teams:**
-  - **`@NebukadnezzarTeam`** (`DeliveryOrchestrator`, `TechLead`, `ProductOwner`, `BusinessAnalyst`, `ScrumMaster`, `FSDeveloper`, `FrontendLeadDeveloper`, `FrontendDesigner`, `QAManager`, `E2ETestManager`, `Test_Automation_Engineer`)
-  - **`@Enterprise-DAI` (`@01-AI_team`)** (`Orchestrator`, `@ProductManager`, `@AIEngineer`, `@DataScientist`, `RAG_Implementation_agent`, `Vector_index_tuning_agent`, `@AIOps`, `@TokenFinOpsEconomist`, `frontend-design`, `Data_story_Telling_Agent`)
+**Prepared by:** `@NebukadnezzarTeam` (Platform, ERP, UI & QA) & `@Enterprise-DAI` (`@01-AI_team` — Multi-Tenant AI, Shared Skills & Vector RAG)  
+**Target Repositories & Boards:** [GErsenCelebi/MyDMCAI](https://github.com/GErsenCelebi/MyDMCAI) · [MyDMC.ai GitHub Wiki](https://github.com/GErsenCelebi/MyDMCAI/wiki) · [MyDMC.ai Project V2 Board (`#12`)](https://github.com/users/GErsenCelebi/projects/12)  
+**Founding Production Baseline:** `Uno DMC Czechia` (`Tenant #001`, seamless invisible cutover on MonsterASP `site84253` / `uno-dmc.cz`)
 
----
-
-## 1. Strategic Vision — From Single-Company `UnoERP` to the `MyDMC.ai` Multi-Tenant Platform
-
-**MyDMC.ai** transforms the proven `.NET 10` + Next.js 16 + YARP + SQL `fp16` Vector RAG core of `UnoERP` into an **AI-native, multi-tenant B2B Destination Management Company (DMC) SaaS Platform**.
-
-Any new DMC company anywhere in Europe or globally (**Tenant #001 = Uno DMC Czechia**, **Tenant #002 = Iberian / Nordic DMC**, **Tenant #003 = UK / Alpine / Anatolian DMC**, etc.) can be provisioned in **under 60 seconds** on the same unified platform while operating with:
-1. **100% Mathematical Data & AI Isolation** (Triple-Lock: YARP Cryptographic JWT Tenant Binding + EF Core Global Query Filters + MSSQL Row-Level Security `SESSION_CONTEXT(N'TenantId')`).
-2. **Its Own 2D Capability Matrix & Feature-Flag Overrides** (independent subscription tier defaults + per-DMC feature toggles, quotas, and customizable 5-role RBAC matrix).
-3. **Its Own Pluggable Domain Adapters** (independent Base Currency, Central-Bank FX feed, Statutory Accounting plugin such as `POHODA`, `Xero`, `QuickBooks`, `DATEV`, `Logo`, or `Generic CSV`, independent `MasterData / DataForSEO / SerpApi / RateHawk ETG v3` hotel credentials, and jailed cloud storage root `MyDMCAI_Storage/{TenantSlug}/`).
-4. **Its Own Private AI Memory + Shared European Domain Brain** (`PlatformShared` 20-region EU Corridor Graph & `EC 561/2006` compliance + strictly isolated `TenantPrivate` hotel contracts, SOPs, and learned route templates, governed by `@TokenFinOpsEconomist` monthly token quotas and optional Enterprise BYOK).
-
-![MyDMC.ai Multi-Tenant Platform Re-Architecture](diagrams/01_MyDMCAI_MultiTenant_Platform_Architecture.png)
+> [!IMPORTANT]
+> **Core Engineering Mandate:** `MyDMC.ai` transforms `UnoERP` into a multi-tenant DMC SaaS platform **without introducing microservices/container deployment complexity on MonsterASP**, **without breaking or altering Day-1 live operations for current UNO users**, and **without coupling tenant-specific hotfixes to platform-wide releases**.
 
 ---
 
-## 2. Triple-Lock Multi-Tenant Core Architecture (`@NebukadnezzarTeam`)
+## 1. Overall System Architecture: MonsterASP Single-Host Modular Monolith & 4-Ring Isolation
 
-### 2.1 Edge Tenant Resolution (`MyDmc.Gateway` YARP ➔ `MyDmc.Api`)
-1. **Host & Custom CNAME Resolution (`[platform].[TenantDomains]`, cached 10m in `[dbo].[MyDmc_DistributedCache]`):**
-   - Wildcard SaaS subdomain: `{tenantSlug}.mydmc.ai` (e.g., `uno-dmc.mydmc.ai`, `nordic-trails.mydmc.ai`).
-   - White-label custom domain CNAME: `erp.partner-dmc.com` mapped to `TenantId`.
-   - Platform Control Plane: `admin.mydmc.ai` (`SuperAdmin` scope only).
-2. **Cryptographic JWT Anti-Spoofing Gate:**
-   - Every authenticated token embeds `tid` (`Guid TenantId`), `tslug`, `p_role` (`SuperAdmin` | `None`), and `t_role` (`Administrator` | `Accountant` | `Manager` | `TourAdmin` | `Guide`).
-   - Any mismatch between Host / `X-Tenant-Id` and JWT `tid` immediately terminates with **`HTTP 403 TenantBoundaryViolation`** (unless `p_role == "SuperAdmin"` carries a time-boxed, audit-logged `ImpersonationSessionId`).
-3. **Single Static Next.js 16 SPA Build (IIS & Cloud Native):**
-   - Preserves `<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>` and a single `BeforeBuild;ComputeFilesToPublish` MSBuild target. On load, the SPA calls `GET /api/tenant/bootstrap` to hydrate tenant logo, color palette, active feature flags, base currency, and enabled navigation modules—supporting **unlimited DMC tenants with zero per-tenant frontend builds**.
+![MyDMC.ai MonsterASP Single-Host Modular Monolith & 4-Ring Tenant Isolation](diagrams/01_MyDMCAI_MultiTenant_Platform_Architecture.png)
 
-### 2.2 Application & Database Isolation (`ITenantScopedEntity` + MSSQL RLS)
-- **Lock 1 — EF Core Global Query Filters & Write Interceptor:**
-  - Every operational entity (`Project`, `ProjectItinerary`, `Tour`, `TourService`, `Booking`, `Passenger`, `RoutePlanTemplate`, `TourDailyPlan`, `TourFinancialLedger`, `Invoice`, `CashflowMilestone`, `PaymentAllocation`, `TreasuryAccount`, `TreasuryTransaction`, `GuideCashHandover`, `OpexExpenseItem`, `CashFlowScenario`, `Hotel`, `Guide`, `TransportCompany`, `Driver`, `Vendor`, `Excursion`, `ExcursionPackage`, `AuditLog`) implements `ITenantScopedEntity { Guid TenantId { get; set; } }`.
-  - `MyDmcDbContext` applies `HasQueryFilter(e => e.TenantId == _tenantContext.TenantId)` automatically, while `TenantWriteSaveChangesInterceptor` stamps `TenantId` on `Added` rows and blocks cross-tenant mutations.
-- **Lock 2 — MSSQL Row-Level Security (`CREATE SECURITY POLICY`):**
-  - `TenantDbConnectionInterceptor` runs `EXEC sys.sp_set_session_context @key=N'TenantId', @value=@tid, @read_only=1;` on every opened `SqlConnection`.
-  - SQL Server `FILTER PREDICATE` and `BLOCK PREDICATE` policies enforce tenant isolation at the database engine level—even across raw SQL, ClosedXML report queries, and financial aggregations.
-- **Zero-Data-Loss Migration for `Uno DMC` (`Tenant #001`):**
-  - Idempotent seed script creates **`Tenant #001: Uno DMC Czechia`** (`Slug = "uno-dmc"`, `BaseCurrency = "EUR"`, `AccountingAdapter = "PohodaXml"`), backfills all existing rows, and builds composite indexes `(TenantId, Id)` and `(TenantId, TourCode)`.
+### 1.1 Why a Single-Deployable Modular Monolith (Zero External YARP / Redis / Qdrant Daemons)
+MonsterASP shared Windows IIS hosting provides a **single IIS site root (`site84253`), a single `w3wp.exe` `InProcess` AppPool, and a shared MSSQL database**. Requiring an external YARP proxy process, Redis container, or Qdrant vector daemon would create immediate deployment friction.
+
+Instead, `MyDMC.ai` packages the entire platform into **one ASP.NET Core 10 Modular Monolith (`MyDmc.Host` / `Uno_API`)** serving both `/api/*` and the static-exported Next.js 16 white-label SPA (`wwwroot/*`):
+
+1. **In-Process `TenantResolutionMiddleware` (4-Step Deterministic Chain, 10m Cache TTL):**
+   - **Step 1 — Custom Domain Lookup:** Matches `HttpContext.Request.Host` against `[dbo].[Platform_TenantDomains]` (e.g., `uno-dmc.cz`, `ops.nordic-dmc.co.uk`, `erp.iberia-dmc.es`).
+   - **Step 2 — Subdomain Extraction:** `{tenantSlug}.mydmc.ai` resolves the active DMC workspace (`admin.mydmc.ai` resolves the `SuperAdmin` Control Plane).
+   - **Step 3 — Primary Host Fallback (`Invisible UNO Cutover`):** Direct requests to `site84253.siteasp.net` or unmapped primary UNO hostnames automatically resolve to **`Tenant #001` (`Uno DMC Czechia`, `IsPrimaryDefault = 1`)**.
+   - **Step 4 — Cryptographic JWT `tid` Anti-Spoof Guard:** Authenticated requests verify `jwt.tid == resolvedTenant.TenantId` (`HTTP 403 TenantBoundaryViolation` on mismatch; `SuperAdmin` support requires an audited, time-boxed `ImpersonationSessionId`).
+2. **4-Ring Shared-MSSQL Tenant Isolation (100% Portable Even Without Schema / RLS DDL Rights):**
+   - **Portable Table Naming (`[dbo].[Platform_*]` & `[dbo].[Ai_*]`):** Avoids `CREATE SCHEMA` permission failures on restricted shared MSSQL logins.
+   - **Ring 1 — EF Core Global Query Filters:** Every `ITenantScopedEntity` automatically enforces `e => e.TenantId == _tenantContext.TenantId`.
+   - **Ring 2 — `TenantSaveChangesInterceptor` (Write Firewall):** Auto-stamps `TenantId` on `Added` rows and throws `TenantSecurityException` on any cross-tenant `Modified`/`Deleted` mutation.
+   - **Ring 3 — `TenantDapperGuard` (Raw SQL Firewall):** Wraps all analytical/report queries with mandatory `@TenantId` binding, enforced in CI via `BanUnguardedExecuteSqlRawTests`.
+   - **Ring 4 — Opportunistic MSSQL Row-Level Security (`CREATE SECURITY POLICY`):** Startup checks `HAS_PERMS_BY_NAME(DB_NAME(), 'DATABASE', 'ALTER ANY SECURITY POLICY')`; when permitted, activates kernel-level `SESSION_CONTEXT(N'TenantId')` RLS automatically, and when running on restricted shared MSSQL, logs `Rings 1-3 Active` with zero migration failure.
 
 ---
 
-## 3. 2D Tenant Capability Matrix & 3-Level Feature-Flag Hierarchy
+## 2. Seamless "Invisible Cutover" for Current `UNO_ERP` (`Tenant #001`)
 
-Every DMC company on **MyDMC.ai** operates under a deterministic **3-Level Feature & Entitlement Evaluator** (`ITenantCapabilityService`):
+When `MyDMC.ai` deploys to MonsterASP Production, **current UNO staff continue working uninterrupted**:
 
-$$\text{EffectiveEnabled}(T, F, R) = \text{GlobalKillSwitch}(F) \land \big(\text{TenantOverride}(T, F) ?? \text{PlanDefault}(\text{Plan}(T), F)\big) \land \text{TenantRoleAllowed}(T, F, R)$$
+| Operational Dimension | How Seamless Continuity is Guaranteed on Day 1 |
+| :--- | :--- |
+| **URLs & Bookmarks** | `uno-dmc.cz` and `site84253.siteasp.net` map directly to `Tenant #001` (`Slug = "uno-dmc"`). Existing user logins, bookmarks, and deep links (`/projects`, `/tours`, `/cashflow`, `/metadata`) remain identical. |
+| **100% Data & ID Preservation** | `UnoTenant001CutoverSeeder` additively backfills `TenantId = 1` across all existing `Projects`, `ProjectItineraries`, `Tours`, `TourDailyPlans`, `TourServices`, `Passengers`, `Invoices`, `CashflowMilestones`, `TreasuryAccounts`, `Hotels`, `Guides`, `Vendors`, `Users`, and `AuditLogs` while preserving every primary key `Id`. |
+| **Zero File Migration Downtime** | `ITenantStorageAdapter` writes new uploads to `App_Data/Tenants/uno-dmc/{Project}/{Tour}` (safe from `wwwroot` wipes) and transparently falls back to legacy `wwwroot/Storage/{Project}/{Tour}` on read so every historical PDF, voucher, and Excel manifest opens instantly. |
+| **Exact UNO Workflows & UI** | `UnoClassicCompatibilityPreset.json` is pre-published as `v1` for `Tenant #001`, seeding UNO's exact slate/blue theme, 6 Tour Statuses, Project Statuses, 10 Checkpoints, 11 Service Categories, `10%` Guide Commission rule, Central/EU Corridors, Dashboard KPIs, and Stormware **POHODA XML** adapter. |
+
+---
+
+## 3. Anti-Coupling Dependency Architecture: Tenant Hotfixes vs. Platform Fixes
+
+![MyDMC.ai 3-Layer Hotfix Isolation, JSON Workflows & Shared AI Skills](diagrams/03_MyDMCAI_JSON_Workflow_AntiCoupling_and_MonsterASP.png)
+
+To ensure **fixing an urgent issue for a single DMC never destabilizes other tenants (or requires a full redeploy)** while **platform bugfixes upgrade all DMCs cleanly without merge conflicts**, `MyDMC.ai` enforces a strict **3-Layer Override & Extension Architecture**:
+
+```mermaid
+flowchart LR
+    L1["Layer 1: Immutable PlatformCore\n• C# Engines & Next.js Renderers\n• Embedded *.schema.json + *.default.json\n• Platform bugfixes upgrade ALL DMCs"]
+    L2["Layer 2: RFC 7396 JSON Merge Patch (~85% Fixes)\n• [dbo].[Platform_TenantConfigurations]\n• [dbo].[Ai_TenantSkillOverlays]\n• Live in <30s • 1-Click Version Rollback\n• ZERO C# Edit • ZERO MonsterASP Redeploy"]
+    L3["Layer 3: Keyed-DI Strategy Plugins (~15% Fixes)\n• [dbo].[Platform_TenantStrategyBindings]\n• Isolated PohodaCz / XeroUk / DatevDe / RateHawk\n• Zero impact on sibling tenant adapters"]
+
+    L1 -->|"Merged at runtime via\nITenantConfigurationComposer"| L2 -->|"Dispatches statutory/API hooks\nvia [FromKeyedServices]"| L3
+```
+
+> [!TIP]
+> **CI Anti-Corrosion Gate (`ZeroHardcodedTenantBranchArchTests`):** Any `if (tenantSlug == "uno-dmc")` or hardcoded `TenantId == 1` branch inside `PlatformCore` controllers, services, or React components automatically fails the build. All tenant variation must flow through **Layer-2 JSON Overlays** or **Layer-3 Keyed-DI Strategies**.
+
+---
+
+## 4. JSON Configuration-Driven Workflows, Status State Machine, Service Maps & Dashboards
+
+All previously hardcoded UNO workflows (`MainServicesHelper.cs`, `TourStatusCheckpointsController.cs`, and `DashboardController.cs`) become **JSON-configured per tenant** and editable in **4 No-Code Tenant Admin Studios**:
+
+### 4.1 E2E Business Process: Project & Tour Statuses + Transition Dependencies (`/settings/workflows`)
+Managed via `WorkflowStateMachineConfig` and executed by `IWorkflowStateMachineEngine`:
+- **Custom Status Definitions:** Each tenant defines its own `Project` and `Tour` status nodes (`code`, localized `label`, badge `color`, `semanticStage`: `PRE_SALES | QUOTED | COMMITTED | OPERATING | CLOSED | CANCELLED`, `editable`, `locksFinancials`, `includeInArAp`, `includeInCalendar`).
+- **Composable Transition Pre-Condition Guards (`preConditionGuards[]`):**
+  - `REQUIRED_FIELDS` (e.g., `["ProjectId", "Destination", "ArrivalDate", "EndDate"]` — flights are optional for coach-only DMCs, mandatory for air-charter DMCs!)
+  - `REQUIRED_SERVICE_TYPES` (replaces `MainServicesHelper.cs` — e.g., `["ACCOMMODATION", "COACH_TRANSPORT", "GUIDE"]`)
+  - `ITINERARY_APPROVED` (requires an approved `ProjectItinerary` quote before advancing Project to `CONFIRMED`)
+  - `MIN_PACKAGE_REVENUE` & `MIN_DEPOSIT_SETTLED_PCT` (checks AR `PaymentAllocations` / `CashflowMilestones` deposit threshold)
+  - `ALL_SUPPLIER_COSTS_RECONCILED` & `ACCOUNTING_CLOSED` (required before moving `OPERATING ➔ COMPLETED/CLOSED`)
+  - `SLA_WARNING_RULES` (configurable pre-departure / post-return warning days & `AMBER`/`ROSE` severity)
+- **Atomic Post-Transition Outbox Events (`postTransitionEvents[]`):**
+  - `AUTO_SPAWN_DEPARTURE_TOURS_FROM_ITINERARY`, `LOCK_BASELINE_BUDGET`, `ENSURE_AR_AP_PAYMENT_MILESTONES`, `NOTIFY_ROLES`, `WRITE_AUDIT_TRAIL`.
+
+### 4.2 Dynamic Status-Driven Dashboards (`/settings/dashboards`)
+Replaces hardcoded `TourStatusId == 1 || 2 || 6` checks in `DashboardController.cs` with `DashboardConfigJson` (`/api/dashboard/dynamic`):
+- Aggregates **Tour & Project Funnels**, **Committed Revenue/Expense Rollups**, **Gantt Timelines**, **Blocked Transition Queues**, and **SLA Warning Radars** dynamically using each status's `semanticStage` (`PRE_SALES`/`QUOTED` vs. `COMMITTED`/`OPERATING`/`CLOSED`) and role-based widget layouts.
+
+### 4.3 Configurable Itinerary, Service Maps & Dynamic Metadata (`/settings/service-maps` & `/settings/metadata`)
+1. **`ItineraryWorkflowConfig`:** Tenant-defined corridors, statistical rooming splits (`DBL`/`SGL`/`TPL`), pax vehicle brackets (`Sprinter 19`, `Coach 50`, free tour-leader ratio), margin floors by star tier (`3★`/`4★`/`5★`), day-plan templates, and hotel sourcing waterfall (`MasterData ➔ DataForSEO ➔ RateHawkEtgV3`).
+2. **`ServiceMapConfig`:** Tenant-defined DMC Service Categories (`ACCOMMODATION`, `COACH_TRANSPORT`, `GUIDE`, `RESTAURANT`, `ENTRANCE_TICKET`, `CRUISE_FERRY`, `FLIGHT`, `MICE_VENUE`, `CITY_TAX`, `PACKAGE_FEE`) mapped to supplier catalogs, pricing formulas (`PER_ROOM_NIGHT`, `PER_PAX`, `FLAT_GROUP`), guide/driver room rules, VAT/TOMS tax buckets, voucher templates, and GL account codes.
+3. **`MetadataSchemaConfig`:** Adds `CustomFieldsJson` to core entities + `[dbo].[TenantCatalogItems]` for tenant-created lookup tables, custom validation rules, dynamic `<DataTable>` columns, and self-learning Excel import header aliases.
+
+---
+
+## 5. `@Enterprise-DAI`: Shared Platform AI Skills over Strictly Isolated Tenant Data
+
+**Mandate:** *"AI capabilities must be securely split from a data point of view, while skills and capabilities remain available to every tenant."*
+
+### 5.1 7 Stateless Shared Platform Skills (`[dbo].[Ai_PlatformSkillRegistry]`)
+All AI capabilities pioneered in `UnoERP` are registered once as **stateless `IPlatformAiSkill` handlers** available to every tenant (governed by 2D Feature Flags + Token FinOps quotas):
+1. **`ItineraryCopilotSkill`** — Multi-tier package costing, margin synthesis & quote persistence.
+2. **`DynamicCorridorSolverSkill`** — EU/Global corridor solver + `EC 561/2006` coach driving hours validation.
+3. **`SoftBookingProjectorSkill`** — Statistical `DBL/TPL/SGL` room-mix + `DataForSEO` / `RateHawk` `3★ & 4★` budget projection.
+4. **`AiDailyPlanManagerSkill`** — Day-by-day sightseeing CRUD, route reordering & hotel night auto-rebalancing.
+5. **`CashFlowTreasuryCopilotSkill`** — 10-domain multilingual AR/AP/Treasury/Forecast Q&A + `R1`–`R8` `.xlsx` report recommender.
+6. **`RouteGuideDocExtractorSkill`** — Multimodal PDF/DOCX route-guide, voucher & Excel schema extraction.
+7. **`WorkflowStatusAdvisorSkill`** — Evaluates the tenant's live **JSON Workflow State Machine** to answer *"Why can't Tour X advance to Confirmed?"* with deep links to resolve missing guards.
+
+### 5.2 6 Strictly Split Tenant Data Planes + Schema-Aware Hydration (`TenantSchemaPromptHydrator`)
+- **Zero Cross-Tenant Bleed Across 6 Planes:** (1) Operational SQL (`TenantId` filtered), (2) `VARBINARY(1536)` `fp16` Vector Index (`PlatformShared` EU Ontology `UNION` active `TenantId` private SOPs, ranked via `.NET 10` SIMD `TensorPrimitives.CosineSimilarity` in `< 8 ms`), (3) Tenant-prefixed `96 MB`-capped `IMemoryCache`, (4) Jailed `App_Data/Tenants/{Slug}/Uploads/`, (5) Chat & Excel active-learning memory, and (6) AES-256-GCM BYOK & FinOps ledger.
+- **`TenantSchemaPromptHydrator`:** Compiles the active tenant's 6 JSON schemas into `TenantSemanticBindings` (for deterministic SQL tools) and a compact `< 260-token` YAML context block (for LLM prompts) — eliminating all hardcoded UNO status/category IDs.
+- **Zero-Redeploy AI Hotfixes (`[dbo].[Ai_TenantSkillOverlays]`):** Per-tenant terminology, prompt guardrails, room-mix parameters, and few-shot overrides apply in `< 30 seconds` with 1-click version rollback.
+
+---
+
+## 6. 2D Feature-Flag & Tenant Capability Matrix
 
 ![MyDMC.ai 2D Tenant Capability & AI Matrix](diagrams/02_MyDMCAI_2D_Tenant_Capability_and_AI_Matrix.png)
 
-### Example Multi-DMC Configuration Matrix on the Same Platform
+### 6.1 3-Layer Deterministic Flag Evaluation Formula
+Every API endpoint (`[RequiresTenantCapability("...")]`), JSON workflow hook, AI skill, and Next.js UI module evaluates:
 
-| Matrix Dimension | Tenant #001: **Uno DMC (Prague)** | Tenant #002: **Nordic & UK Trails DMC** | Tenant #003: **Mediterranean Boutique DMC** |
-| :--- | :--- | :--- | :--- |
-| **Domain & Branding** | `uno-dmc.mydmc.ai` · Uno Blue Theme | `nordic.mydmc.ai` · Fjord Teal Theme | `erp.med-dmc.es` (CNAME) · Terra Amber |
-| **Plan Tier** | `Enterprise AI DMC` | `Growth DMC` | `Starter DMC` *(+ Soft-Booking Add-On)* |
-| **Base Currency & FX Feed** | `EUR` + `CZK` · **ČNB + ECB** | `GBP` + `EUR` · **Bank of England + ECB** | `EUR` + `USD` · **ECB** |
-| **Tax & Accounting Plugin** | **POHODA XML** (`§89 ZDPH` Czech TOMS) *(Flag-gated)* | **Xero REST API** (UK TOMS Margin Scheme) | **Generic ERP CSV / XLSX** (EU TOMS) |
-| **Hotel Soft-Booking Source** | `Master Data` + **`DataForSEO`** (`24h` cache) | `Master Data` + **`DataForSEO`** (`24h` cache) | `Master Data` + **`SerpApi`** |
-| **Hotel Live Hard-Booking** | **RateHawk ETG v3** *(BYO-Key, Safety Lock)* | `OFF` *(Locked)* | `OFF` *(Locked)* |
-| **Cash-Flow & Treasury Flags** | Phases `1 + 2 + 3 + 4` (`R1–R8` + What-If) | Phases `1 + 2 + 3` (`R1–R7` Forecast Radar) | Phase `1` (`R1–R3` AR/AP & Umbrella Pool) |
-| **AI Copilot Modules** | `Itinerary` + `Vision Daily Plans` + `CashFlow` + `Excel` | `Itinerary` + `Vision Daily Plans` + `CashFlow` | `Itinerary` (Deterministic) + `Excel Mapper` |
-| **Cloud Document Vault** | `GoogleDrive` (`MyDMCAI_Storage/uno-dmc/`) | `S3 / Cloudflare R2` (`MyDMCAI_Storage/nordic/`) | `IIS Local Disk` (`MyDMCAI_Storage/med-dmc/`) |
+$$\text{Effective}(T, F, R) = \text{GlobalKillSwitch}(F) \land \big(\text{TenantOverride}(T, F) \;\text{??}\; \text{PlanDefault}(\text{Tier}(T), F)\big) \land \text{TenantRoleAllowed}(T, F, R)$$
 
----
+### 6.2 Reference Multi-DMC Capability Matrix (`Uno DMC` vs. New DMC Archetypes)
 
-## 4. Pluggable Zero-Coupling Tenant Adapter Architecture
-
-All country- or vendor-specific integrations resolve dynamically per tenant via `ITenantAdapterFactory` using AES-256-GCM / DataProtection encrypted secrets in `[platform].[TenantIntegrationSecrets]`:
-1. **`IHotelSourcingAdapter`:** `MasterDataContractAdapter` (tenant's own `[dbo].[Hotels]`), `DataForSeoHotelAdapter`, `SerpApiGoogleHotelsAdapter`, and `RateHawkEtgV3Adapter` (tenant's own B2B key pair; Soft-Booking `€0` liability vs. independent `RateHawkLiveHardBooking` safety lock).
-2. **`IAccountingExportAdapter` & `ITaxSchemeCalculator`:** Core Finance & Cash-Flow **never** hardcodes POHODA. It emits a neutral `AccountingJournalBatchDto` consumed by the tenant's chosen plugin: `NoOp / GenericCsvXlsxAdapter`, `StormwarePohodaXmlAdapter` (Czechia), `XeroRestAdapter` (UK/Global), `QuickBooksOnlineAdapter`, `DatevCsvAdapter` (DACH), or `LogoTigerXmlAdapter` (Turkey).
-3. **`IFxRateProviderAdapter`:** `EcbEuroFxAdapter`, `CnbCzAdapter`, `BoeUkAdapter`, `TcmbTrAdapter`.
-4. **`ITenantStorageAdapter`:** Path-jailed `MyDMCAI_Storage/{TenantSlug}/{ProjectCode}/{TourCode}/{Import|Invoice}/` across `LocalDisk`, `GoogleDrive`, and `S3CompatibleBlob`.
+| Capability / Feature Flag Key | Tier Default (`Starter` / `Growth` / `Enterprise`) | Tenant `#001`: **Uno DMC Czechia** (`Enterprise`) | Tenant `#002`: **Nordic & UK DMC** (`Growth`) | Tenant `#003`: **Iberia MICE DMC** (`Enterprise`) |
+| :--- | :---: | :---: | :---: | :---: |
+| **`Core.JsonWorkflowStateMachine`** | ✅ / ✅ / ✅ | ✅ (`UnoClassic` 6-Status) | ✅ (4-Status Land/Air) | ✅ (7-Status MICE Approval) |
+| **`Core.JsonServiceMapsAndMetadata`** | ✅ / ✅ / ✅ | ✅ (`11` UNO Categories) | ✅ (`Coach/Ferry/Hotel`) | ✅ (`Venue/AV/Catering/Hotel`) |
+| **`Core.DynamicStatusDashboards`** | ✅ / ✅ / ✅ | ✅ (UNO Executive & Gantt) | ✅ (Ops Margin Funnel) | ✅ (MICE Pipeline Radar) |
+| **`Sourcing.MetadataHotelsOnly`** | ✅ / ✅ / ✅ | ✅ (Toggleable per Quote) | ✅ (Toggleable per Quote) | ✅ (Toggleable per Quote) |
+| **`Sourcing.DataForSeoSoftBooking`** | ❌ / ✅ / ✅ | ✅ **ON** (Primary Soft-Book) | ✅ **ON** (Primary Soft-Book) | ✅ **ON** (Fallback Soft-Book) |
+| **`Sourcing.RateHawkLiveHardBooking`** | ❌ / ❌ / ✅ | ❌ **OFF** (Staged Flag) | ❌ **OFF** | ✅ **ON** (Tenant ETG Key) |
+| **`Finance.CashFlowAndTreasury30_60_90`** | ❌ / ✅ / ✅ | ✅ **ON** (Zero POHODA dep.) | ✅ **ON** (`GBP`/`EUR` BoE FX) | ✅ **ON** (`EUR` ECB FX) |
+| **`Finance.WhatIfScenarioSimulator`** | ❌ / ❌ / ✅ | ✅ **ON** | ❌ **OFF** (Upgrade Upsell) | ✅ **ON** |
+| **`Accounting.PohodaXmlAdapter`** | ❌ / ❌ / Opt-In | ✅ **ON** (Isolated Plugin) | ❌ **OFF** (Hidden in UI) | ❌ **OFF** (Hidden in UI) |
+| **`Accounting.XeroOrDatevOrCsvAdapter`** | `CSV` / `Xero` / `All` | `CSV` + `POHODA` | ✅ **`XeroUkAdapter`** | ✅ **`DatevDe` + `CSV`** |
+| **`AI.SharedSkillsSuite` (`7` Skills)** | `2` / `5` / `7` Skills | ✅ **All 7 Skills ON** | ✅ **5 Skills ON** | ✅ **All 7 Skills + BYOK** |
 
 ---
 
-## 5. `@Enterprise-DAI` Zero-Leakage Multi-Tenant AI, `fp16` Vector RAG & Token FinOps
+## 7. MonsterASP IIS Deployment & Operations Architecture
 
-1. **Dual-Scope `fp16` SQL Vector Index (`[ai].[AiVectorIndex]`, `VARBINARY(1536)` + `.NET 10` SIMD `TensorPrimitives`):**
-   - **`VisibilityScope = 'PlatformShared'` (`TenantId IS NULL`):** Shared pan-European intelligence (`EuTourCorridorOntology.json` 22+ macro-regions / 350+ cities, `EC 561/2006` coach rest-break laws, core MyDMC.ai SOPs) cached once in RAM for all tenants.
-   - **`VisibilityScope = 'TenantPrivate'` (`TenantId = @SessionTenantId`):** Strictly isolated per DMC—private hotel rates, SOP manuals, custom `ExcelFieldTags`, and learned `ConfirmedRouteTemplates` / `RoutePlanTemplates` enforced by **both** EF Core filters and MSSQL RLS (`[ai].[fn_AiTenantReadPredicate]`).
-2. **`@TokenFinOpsEconomist` Usage Ledger & Zero-Downtime Tier-0 Degradation:**
-   - `[ai].[TenantAiUsageLedger]` meters tokens and vision pages per `(TenantId, CapabilityKey)`.
-   - At **`80%`** monthly quota: displays amber FinOps warning to `TenantAdmin`.
-   - At **`100%`** monthly quota (when not on Enterprise BYOK): degrades gracefully to **Tier-0 Deterministic C# Engines** (`EuTourCorridorSolver`, `DeterministicCashFlowNarrator`, `BM25+fp16 Local RAG`)—**0 downtime and 0 `HTTP 429` disruptions to live tours**.
+### 7.1 Zero-Friction MonsterASP Build & WebDeploy Invariants
+`MyDMC.ai` preserves and hardens the proven `MonsterASP_Modernized.pubxml` single-site deployment pipeline:
+1. **`Uno_API.csproj` Single-Execution SPA Pipeline:**
+   - `<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>` disables Visual Studio asset hash caching and `.NET` compression crashes.
+   - Single `<Target Name="BuildUnoCrmTarget" BeforeTargets="BeforeBuild;ComputeFilesToPublish">` guarded by `'$(UnoCrmHasBuilt)' != 'true'` builds the static Next.js 16 white-label bundle once (`npm run build`), copies `out\*` and `KB\*` into `wwwroot\`, and dynamically refreshes `<Content Remove="wwwroot\**" />` + `<Content Include="wwwroot\**" CopyToPublishDirectory="PreserveNewest" />` (never using `BeforePublish`, avoiding `MSB4006`).
+2. **`MonsterASP_Modernized.pubxml` WebDeploy Profile:**
+   - `<AllowUntrustedCertificate>true</AllowUntrustedCertificate>` prevents silent SSL certificate rotation failures on shared IIS hosts.
+   - `<DeployIisAppPath>site84253</DeployIisAppPath>` targets the **exact IIS site root** (never appending `/wwwroot`).
+   - `<EnableMsDeployAppOffline>true</EnableMsDeployAppOffline>` + `<TakeAppOffline>true</TakeAppOffline>` cleanly releases `Uno_API.dll` file locks during publish.
+3. **Memory, Storage & Multi-Domain Binding on MonsterASP:**
+   - **AppPool RAM Guard:** Vector & config caches enforce `SizeLimit` (`<= 96 MB` RAM) backed by `[dbo].[Uno_DistributedCache]`.
+   - **Safe Upload Root:** Tenant files live under `App_Data/Tenants/{TenantSlug}/` (`<ExcludeApp_Data>false</ExcludeApp_Data>` preserves existing server files while `SkipExtraFilesOnServer=true` keeps deploys fast and non-destructive).
+   - **Adding a New DMC Domain:** Add the new DMC's domain/subdomain in MonsterASP's IIS Domain Alias panel and create the tenant in `/platform/tenants` (`< 60 seconds`, zero code rebuild or redeploy!).
 
 ---
 
-## 6. Federated Implementation Roadmap (`Sprints M1–M6` · `30` GitHub Work Items in `GErsenCelebi/MyDMCAI`)
+## 8. Master 8-Sprint Development Plan (`Sprints M1–M8` · `49` Issues · `297 SP`)
 
-Every Epic is decomposed strictly into **`[Backend]`**, **`[Frontend]`**, and **`[QA]`** stories with `<= 120m` sub-tasks and explicit `@NebukadnezzarTeam` & `@Enterprise-DAI` agent assignments:
+All `49` issues (`8` Epics + `41` strictly separated `[Backend]`, `[Frontend]`, and `[QA]` stories) are published in [GErsenCelebi/MyDMCAI/issues](https://github.com/GErsenCelebi/MyDMCAI/issues) and tracked on [GitHub Project V2 Board `#12`](https://github.com/users/GErsenCelebi/projects/12) with `<= 120-minute` atomic sub-tasks:
 
-| Sprint Milestone | Epic | Child Stories (`[Backend]` / `[Frontend]` / `[QA]`) | Assigned Federated Agents | SP |
-| :--- | :--- | :--- | :--- | :-: |
-| **M1 — Multi-Tenant Core & RLS** | **Epic `#1`:** Multi-Tenant Data Isolation, `ITenantContext`, YARP Resolver & MSSQL RLS | `#2 [Backend]` Platform Schema & YARP Tenant Resolver (`8`)<br>`#3 [Backend]` `ITenantScopedEntity`, Seed `Uno DMC` & MSSQL RLS (`13`)<br>`#4 [Frontend]` `MyDMC.ai` Shell & `/api/tenant/bootstrap` (`8`)<br>`#5 [QA]` Cross-Tenant RLS Penetration & Playwright E2E (`5`) | **Nebuchadnezzar:** `DeliveryOrchestrator`, `TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager`, `Test_Automation_Engineer` | **34** |
-| **M2 — Control Plane & Onboarding** | **Epic `#6`:** SuperAdmin Control Plane, 1-Click Tenant Onboarding Saga & White-Label DMC Workspace | `#7 [Backend]` Control Plane APIs, `TenantOnboardingOrchestrator` & Impersonation (`13`)<br>`#8 [Frontend]` `SuperAdmin` Portal & Onboarding Wizard (`8`)<br>`#9 [Frontend]` `TenantAdmin` White-Label Branding & Tax Settings (`6`)<br>`#10 [QA]` 60-Second Second-DMC Onboarding E2E (`5`) | **Nebuchadnezzar:** `ProductOwner`, `BusinessAnalyst`, `FSDeveloper`, `FrontendLeadDeveloper`, `FrontendDesigner`, `E2ETestManager` | **32** |
-| **M3 — 2D Capability Matrix & RBAC** | **Epic `#11`:** 2D Tenant Capability Matrix, 3-Layer Feature Flags, Quotas & Tenant RBAC | `#12 [Backend]` 3-Layer `ITenantCapabilityService`, Quotas & `TenantRolePermissions` (`13`)<br>`#13 [Frontend]` `SuperAdmin` 2D Matrix Grid & `TenantAdmin` Usage/RBAC UI (`11`)<br>`#14 [QA]` Flag Precedence, Quota Guard & Multi-Role Matrix E2E (`5`) | **Nebuchadnezzar:** `TechLead`, `ProductOwner`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager`, `Test_Automation_Engineer` | **29** |
-| **M4 — Pluggable DMC Adapters** | **Epic `#15`:** Pluggable Accounting (`POHODA`/`Xero`/`CSV`), Central-Bank FX & Jailed Cloud Storage | `#16 [Backend]` AES-256 `TenantIntegrationSecrets` & Jailed `ITenantStorageAdapter` (`8`)<br>`#17 [Backend]` `IAccountingExportAdapter` (`POHODA`/`Xero`/`DATEV`/`CSV`) & `IFxRateProviderAdapter` (`13`)<br>`#18 [Frontend]` `TenantAdmin` Integrations & Connector Marketplace (`/settings/integrations`) (`8`)<br>`#19 [QA]` Path-Jail Security & Multi-Country Accounting/FX E2E (`5`) | **Nebuchadnezzar:** `TechLead`, `BusinessAnalyst`, `FSDeveloper`, `FrontendLeadDeveloper`, `Test_Automation_Engineer` | **34** |
-| **M5 — Multi-Tenant AI & Sourcing** | **Epic `#20`:** `@Enterprise-DAI` Multi-Tenant `fp16` Vector RAG, Token FinOps, BYOK & Hotel Sourcing | `#21 [Backend]` Per-Tenant `IHotelSourcingAdapter` (`MasterData`/`DataForSEO`/`SerpApi`/`RateHawk`) (`8`)<br>`#22 [Backend]` Dual-Scope `fp16` `[ai].[AiVectorIndex]`, AI RLS & Two-Tier Cache (`8`)<br>`#23 [Backend]` 4-Flag Tenant AI Matrix, Token FinOps Ledger & `ITenantLlmRouter` (`8`)<br>`#24 [Frontend]` Tenant AI Control Center, BYOK Vault, FinOps Gauge & Private KB Studio (`6`)<br>`#25 [QA]` 25-Case Adversarial Cross-Tenant Prompt-Injection & Multi-Tenant AI E2E (`5`) | **`@Enterprise-DAI`:** `Orchestrator`, `@ProductManager`, `@AIEngineer`, `RAG_Implementation_agent`, `Vector_index_tuning_agent`, `@TokenFinOpsEconomist`, `@AIOps`, `frontend-design`, `Data_story_Telling_Agent`<br>**Nebuchadnezzar:** `FSDeveloper`, `Test_Automation_Engineer` | **35** |
-| **M6 — Billing, Cutover & Certification** | **Epic `#26`:** SaaS Billing, GDPR Archive/Offboarding, CI/CD & Multi-DMC Production Cutover | `#27 [Backend]` Subscription Billing Webhooks, Tenant `.zip` Export & GDPR Offboarding (`8`)<br>`#28 [Backend]` Multi-Tenant GitHub Actions CI/CD & MonsterASP/Cloud Deploy Profiles (`5`)<br>`#29 [Frontend]` `TenantAdmin` Billing, Plan Upgrade & Data Portability Portal (`8`)<br>`#30 [QA]` 3-DMC Parallel Certification (`Uno DMC` + `Nordic/UK DMC` + `Iberia DMC`) (`5`) | **Nebuchadnezzar:** `DeliveryOrchestrator`, `ScrumMaster`, `TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager`, `E2ETestManager`<br>**`@Enterprise-DAI`:** `@AIOps` | **26** |
-| **TOTAL PLATFORM ROADMAP** | **6 Epics + 24 Strictly Separated Stories (`30` Issues)** | **`13 [Backend]` · `5 [Frontend]` · `6 [QA]`** | **100% Assigned (`@NebukadnezzarTeam` + `@Enterprise-DAI`)** | **190 SP** |
+| Sprint & Target Window | Epic & Scope Focus | Issues (`#1`–`#49`) | Story Points | Lead Teams & Agents |
+| :--- | :--- | :--- | :---: | :--- |
+| **Sprint M1**<br>`Jan 2027 (W1–W2)` | **MonsterASP Single-Host Core, 4-Ring Shared-MSSQL Isolation & UNO Invisible Cutover** | `#1` (Epic), `#2` (BE), `#3` (BE), `#4` (FE), `#5` (QA), `#31` (BE UNO Preset), `#32` (QA Cutover Parity) | **44 SP** | `@NebukadnezzarTeam`<br>`TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M2**<br>`Jan 2027 (W3–W4)` | **SuperAdmin Control Plane, `<60s` DMC Onboarding & 3-Layer Hotfix Anti-Coupling Engine** | `#6` (Epic), `#7` (BE), `#8` (FE), `#9` (FE), `#10` (QA), `#33` (BE RFC 7396 Composer), `#34` (QA Anti-Coupling) | **43 SP** | `@NebukadnezzarTeam`<br>`ProductOwner`, `TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M3**<br>`Feb 2027 (W1–W2)` | **2D Tenant Capability Matrix, 3-Layer Feature-Flag Hierarchy, Quotas & Per-Tenant RBAC** | `#11` (Epic), `#12` (BE), `#13` (FE), `#14` (QA) | **29 SP** | `@NebukadnezzarTeam`<br>`TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M4**<br>`Feb 2027 (W3–W4)` | **JSON Configuration-Driven Domain Workflows: Itinerary, Service Maps & Metadata Tables** | `#35` (Epic), `#36` (BE Itinerary/ServiceMap), `#37` (BE Metadata), `#38` (FE ServiceMap UI), `#39` (FE Metadata UI), `#40` (QA) | **33 SP** | `@NebukadnezzarTeam`<br>`BusinessAnalyst`, `TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M5**<br>`Mar 2027 (W1–W2)` | **JSON E2E Business Process, Project/Tour Status State Machine, Transition Guards & Dynamic Dashboards** | `#41` (Epic), `#42` (BE State Machine & Dynamic Dashboard API), `#43` (FE Workflow Studio), `#44` (FE Dashboard Composer), `#45` (QA) | **31 SP** | `@NebukadnezzarTeam`<br>`ProductOwner`, `BusinessAnalyst`, `TechLead`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M6**<br>`Mar 2027 (W3–W4)` | **Layer-3 Pluggable Adapters: Statutory Accounting (`POHODA`/`Xero`/`DATEV`/`CSV`), FX & Jailed Storage** | `#15` (Epic), `#16` (BE Vault/Storage), `#17` (BE Accounting/FX), `#18` (FE Marketplace), `#19` (QA) | **34 SP** | `@NebukadnezzarTeam`<br>`TechLead`, `BusinessAnalyst`, `FSDeveloper`, `FrontendLeadDeveloper`, `QAManager` |
+| **Sprint M7**<br>`Apr 2027 (W1–W2)` | **`@Enterprise-DAI` Shared Platform AI Skills (`7` Skills), 6-Plane Data Split, JSON Prompt Hydrator & Live Overlays** | `#20` (Epic), `#21`–`#25` (Sourcing, `fp16` RAG, FinOps, AI UI, SecOps), `#46` (BE Skill Registry & Hydrator), `#47` (BE Overlays), `#48` (FE Overlay Studio), `#49` (QA) | **57 SP** | `@Enterprise-DAI` & `@NebukadnezzarTeam`<br>`Orchestrator`, `@AIEngineer`, `RAG_Implementation_agent`, `@TokenFinOpsEconomist`, `@AIOps` |
+| **Sprint M8**<br>`Apr 2027 (W3–W4)` | **SaaS Subscription Billing, GDPR `.zip` Portability, MonsterASP WebDeploy CI/CD & Multi-DMC Cutover** | `#26` (Epic), `#27` (BE Billing/GDPR), `#28` (BE MonsterASP CI/CD), `#29` (FE Billing UI), `#30` (QA 3-DMC + UNO Cutover Cert) | **26 SP** | `@NebukadnezzarTeam` & `@Enterprise-DAI`<br>`DeliveryOrchestrator`, `ScrumMaster`, `TechLead`, `QAManager`, `@AIOps` |
+| **TOTAL** | **8 Sequential Sprints (`M1`–`M8`)** | **`8` Epics + `41` `[Backend]`/`[Frontend]`/`[QA]` Stories (`49` Total)** | **`297 SP`** | **100% Assigned, Sized & Estimated** |
