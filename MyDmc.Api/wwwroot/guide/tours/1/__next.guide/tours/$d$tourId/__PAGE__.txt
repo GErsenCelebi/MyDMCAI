@@ -1,6 +1,6 @@
 1:"$Sreact.fragment"
-2:I[91110,["4945","static/chunks/4945-878a3478a6bd1859.js","9782","static/chunks/9782-2a676815d4581952.js","3228","static/chunks/3228-51f46404b48977a8.js","3147","static/chunks/app/guide/tours/%5BtourId%5D/page-1ca488ca8c07f34c.js"],"default"]
+2:I[91110,["4945","static/chunks/4945-878a3478a6bd1859.js","9782","static/chunks/9782-896d8c418713ce05.js","3228","static/chunks/3228-51f46404b48977a8.js","3147","static/chunks/app/guide/tours/%5BtourId%5D/page-1ca488ca8c07f34c.js"],"default"]
 3:I[90484,[],"OutletBoundary"]
 4:"$Sreact.suspense"
-0:{"rsc":["$","$1","c",{"children":[["$","$L2",null,{}],null,["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"BJfDQbgWbsHahUa6n3KsL"}
+0:{"rsc":["$","$1","c",{"children":[["$","$L2",null,{}],null,["$","$L3",null,{"children":["$","$4",null,{"name":"Next.MetadataOutlet","children":"$@5"}]}]]}],"isPartial":false,"staleTime":300,"varyParams":null,"buildId":"hL9QpIVD7gpxIqIiMcTzG"}
 5:null

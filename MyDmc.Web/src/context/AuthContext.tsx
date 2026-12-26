@@ -7,6 +7,8 @@ import {
   getCurrentUser, 
   getAuthHeaders,
   getSelectedTenantSlug,
+  isLoginPath,
+  getLoginRedirectUrl,
   authenticateUserAsync, 
   logoutUser, 
   isAuthenticated as checkIsAuthenticated 
@@ -16,7 +18,7 @@ export interface AuthContextType {
   user: UserSession | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  login: (email: string, pass: string, tenantSlug?: string) => Promise<{ success: boolean; user?: UserSession; error?: string }>;
+  login: (email: string, pass: string, tenantSlug?: string, isPlatformLogin?: boolean) => Promise<{ success: boolean; user?: UserSession; error?: string }>;
   logout: () => void;
   hasRole: (...roles: string[]) => boolean;
 }
@@ -57,11 +59,18 @@ function ensureGlobalAuthFetchInstalled(): void {
         !lowerUrl.includes('/api/tenant/logo')
     );
 
-    if (isApiCall && !lowerUrl.includes('/api/tenant/directory') && !lowerUrl.includes('/api/health') && !lowerUrl.includes('/api/tenant/logo')) {
+    if (
+      isApiCall &&
+      !lowerUrl.includes('/api/tenant/directory') &&
+      !lowerUrl.includes('/api/tenant/bootstrap/by-slug/') &&
+      !lowerUrl.includes('/api/health') &&
+      !lowerUrl.includes('/api/tenant/logo')
+    ) {
       try {
         const mergedHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
         const selectedSlug = getSelectedTenantSlug();
-        if (selectedSlug && !mergedHeaders.has('X-Tenant-Slug')) {
+        const isLoginCall = lowerUrl.includes('/api/auth/login');
+        if (!isLoginCall && selectedSlug && !mergedHeaders.has('X-Tenant-Slug')) {
           mergedHeaders.set('X-Tenant-Slug', selectedSlug);
         }
         if (isProtectedApiRequest) {
@@ -80,7 +89,7 @@ function ensureGlobalAuthFetchInstalled(): void {
 
     const response = await originalFetch(input, init);
 
-    if (isProtectedApiRequest && response.status === 403 && window.location.pathname !== '/login') {
+    if (isProtectedApiRequest && response.status === 403 && !isLoginPath(window.location.pathname)) {
       try {
         const cloned = response.clone();
         const body = await cloned.json();
@@ -96,7 +105,7 @@ function ensureGlobalAuthFetchInstalled(): void {
       }
     }
 
-    if (isProtectedApiRequest && response.status === 401 && window.location.pathname !== '/login') {
+    if (isProtectedApiRequest && response.status === 401 && !isLoginPath(window.location.pathname)) {
       const now = Date.now();
       if (now - lastAuthExpiredEventAt > 3000) {
         lastAuthExpiredEventAt = now;
@@ -137,29 +146,33 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Cross-tab session sync listener
     const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'uno_erp_user_session') {
+      if (e.key === 'mydmc_user_session') {
         const updated = getCurrentUser();
         setUser(updated);
-        if (!updated && window.location.pathname !== '/login') {
-          router.replace('/login');
+        if (!updated && !isLoginPath(window.location.pathname)) {
+          router.replace(getLoginRedirectUrl(getSelectedTenantSlug(), false));
         }
       }
     };
 
     const handleAuthExpired = () => {
+      const prior = getCurrentUser();
+      const targetLogin = getLoginRedirectUrl(prior?.tenantSlug || getSelectedTenantSlug(), prior?.isPlatformLogin);
       logoutUser();
-      if (window.location.pathname !== '/login') {
+      if (!isLoginPath(window.location.pathname)) {
         const currentTarget = window.location.pathname + window.location.search;
-        window.location.replace(`/login?expired=1&redirect=${encodeURIComponent(currentTarget)}`);
+        window.location.replace(`${targetLogin}?expired=1&redirect=${encodeURIComponent(currentTarget)}`);
       } else {
         setUser(null);
       }
     };
 
     const handleTenantMismatch = () => {
+      const prior = getCurrentUser();
+      const targetLogin = getLoginRedirectUrl(prior?.tenantSlug || getSelectedTenantSlug(), prior?.isPlatformLogin);
       logoutUser();
-      if (window.location.pathname !== '/login') {
-        window.location.replace('/login?tenantMismatch=1');
+      if (!isLoginPath(window.location.pathname)) {
+        window.location.replace(`${targetLogin}?tenantMismatch=1`);
       } else {
         setUser(null);
       }
@@ -176,10 +189,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     };
   }, [router]);
 
-  const login = useCallback(async (email: string, pass: string, tenantSlug?: string) => {
+  const login = useCallback(async (email: string, pass: string, tenantSlug?: string, isPlatformLogin?: boolean) => {
     setIsLoading(true);
     try {
-      const result = await authenticateUserAsync(email, pass, tenantSlug);
+      const result = await authenticateUserAsync(email, pass, tenantSlug, isPlatformLogin);
       if (result.success && result.user) {
         setUser(result.user);
         return result;
@@ -191,13 +204,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const logout = useCallback(() => {
+    const targetLogin = getLoginRedirectUrl(
+      user?.tenantSlug || getSelectedTenantSlug(),
+      Boolean(user?.isPlatformLogin)
+    );
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('uno-erp-logout'));
     }
     logoutUser();
     setUser(null);
-    router.replace('/login');
-  }, [router]);
+    router.replace(targetLogin);
+  }, [router, user]);
 
   const hasRole = useCallback((...roles: string[]) => {
     if (!user || !user.role) return false;
@@ -247,7 +264,8 @@ export function withAuth<P extends object>(
     useEffect(() => {
       if (!isLoading) {
         if (!isAuthenticated) {
-          const redirectUrl = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : '/login';
+          const baseLogin = getLoginRedirectUrl(getSelectedTenantSlug(), false);
+          const redirectUrl = pathname ? `${baseLogin}?redirect=${encodeURIComponent(pathname)}` : baseLogin;
           router.replace(redirectUrl);
         } else if (options?.roles && options.roles.length > 0 && !hasRole(...options.roles)) {
           // If guide tries to access non-tour pages, route to /tours

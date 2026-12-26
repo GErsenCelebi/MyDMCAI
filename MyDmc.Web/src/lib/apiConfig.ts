@@ -1,5 +1,5 @@
-export const GATEWAY_MODE_STORAGE_KEY = 'uno_erp_use_gateway';
-export const GATEWAY_URL_STORAGE_KEY = 'uno_erp_gateway_url';
+export const GATEWAY_MODE_STORAGE_KEY = 'mydmc_use_gateway';
+export const GATEWAY_URL_STORAGE_KEY = 'mydmc_gateway_url';
 
 function normalizeApiBaseUrl(rawUrl: string): string {
   const trimmed = rawUrl.trim().replace(/\/+$/, '');
@@ -9,7 +9,7 @@ function normalizeApiBaseUrl(rawUrl: string): string {
 
 /**
  * Returns the configured YARP API Gateway base URL (normalized with `/api`),
- * reading first from runtime `localStorage['uno_erp_gateway_url']` and falling back
+ * reading first from runtime `localStorage['mydmc_gateway_url']` and falling back
  * to `NEXT_PUBLIC_GATEWAY_URL`. Returns `null` when no gateway URL is configured.
  */
 export const getGatewayUrl = (): string | null => {
@@ -34,7 +34,7 @@ export const getGatewayUrl = (): string | null => {
 
 /**
  * Returns `true` when runtime YARP Gateway routing has been explicitly activated
- * (`localStorage.getItem('uno_erp_use_gateway') === 'true'`) AND a gateway URL is configured.
+ * (`localStorage.getItem('mydmc_use_gateway') === 'true'`) AND a gateway URL is configured.
  */
 export const isGatewayModeActive = (): boolean => {
   if (typeof window === 'undefined') return false;
@@ -81,12 +81,12 @@ export const getApiUrl = (): string => {
   if (typeof window !== 'undefined') {
     // Relative API endpoint for Production deployment behind IIS / reverse proxy
     const origin = window.location.origin;
-    if (origin.includes('localhost:8000') || origin.includes('127.0.0.1:8000') || origin.includes('localhost:3000') || origin.includes('127.0.0.1:3000')) {
-      return 'http://localhost:8001/api';
+    if (origin.includes('localhost:8100') || origin.includes('127.0.0.1:8100') || origin.includes('localhost:3000') || origin.includes('127.0.0.1:3000')) {
+      return 'http://localhost:8101/api';
     }
     return `${origin}/api`;
   }
-  return 'http://localhost:8001/api';
+  return 'http://localhost:8101/api';
 };
 
 export const API_BASE_URL = getApiUrl();

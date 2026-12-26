@@ -8,14 +8,17 @@ import ActivityTracker from '@/components/ActivityTracker';
 import SuperAdminImpersonationBanner from '@/components/SuperAdminImpersonationBanner';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
+import { useTenantBootstrap } from '@/context/TenantBootstrapContext';
+import { getLoginRedirectUrl, getSelectedTenantSlug, isLoginPath } from '@/lib/auth';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { isDark } = useTheme();
   const { user, isAuthenticated, isLoading } = useAuth();
+  const { tenant } = useTenantBootstrap();
 
-  const isLoginPage = pathname === '/login';
+  const isLoginPage = isLoginPath(pathname);
   const isGuideMobilePage = pathname?.startsWith('/guide');
 
   // Enforce Authentication & RBAC boundaries across all application routes
@@ -24,15 +27,18 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
     if (!isAuthenticated) {
       if (!isLoginPage) {
-        const redirectUrl = pathname ? `/login?redirect=${encodeURIComponent(pathname)}` : '/login';
+        const baseLogin = getLoginRedirectUrl(getSelectedTenantSlug(), false);
+        const redirectUrl = pathname ? `${baseLogin}?redirect=${encodeURIComponent(pathname)}` : baseLogin;
         router.replace(redirectUrl);
       }
       return;
     }
 
-    // Authenticated user on /login -> redirect to home screen
+    // Authenticated user on login page -> redirect to home screen
     if (isLoginPage && user) {
-      if (user.role === 'Guide') {
+      if (user.isPlatformLogin && user.role?.toLowerCase() === 'superadmin') {
+        router.replace('/platform/tenants');
+      } else if (user.role === 'Guide') {
         router.replace('/tours');
       } else {
         router.replace('/dashboard');
@@ -91,15 +97,31 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // 5. Authenticated standard application view
+  // 5. Authenticated standard application view (Logo-Only Top-Right Header for ALL tenants)
   return (
     <div className={`flex h-[100dvh] w-full overflow-hidden ${isDark ? 'bg-[#0B0F19]' : 'bg-slate-50'} relative transition-colors duration-200`}>
       <ActivityTracker />
       <Sidebar />
-      <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto flex flex-col relative print:block print:h-auto print:overflow-visible print:bg-white">
-        <SuperAdminImpersonationBanner />
-        {children}
-      </main>
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
+        <header
+          data-testid="workspace-topbar"
+          className={`print:hidden h-12 sm:h-14 shrink-0 px-4 sm:px-6 flex items-center justify-end border-b ${
+            isDark ? 'bg-[#0B0F19]/90 border-slate-800/80' : 'bg-white/95 border-slate-200/80'
+          }`}
+        >
+          <img
+            src={tenant.branding.logoUrl || '/mydmc-logo.svg'}
+            alt={tenant.branding.brandName || tenant.displayName || 'Workspace Logo'}
+            data-testid="topbar-tenant-logo"
+            onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+            className="h-8 max-w-[160px] object-contain"
+          />
+        </header>
+        <main className="flex-1 min-w-0 overflow-x-hidden overflow-y-auto flex flex-col relative print:block print:h-auto print:overflow-visible print:bg-white">
+          <SuperAdminImpersonationBanner />
+          {children}
+        </main>
+      </div>
       <AIChatDrawer />
     </div>
   );

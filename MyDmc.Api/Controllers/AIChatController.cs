@@ -3,10 +3,13 @@ using Microsoft.EntityFrameworkCore;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
+using MyDmc.Api.Services.Ai;
 using MyDmc.Api.Services.CashFlowCopilot;
 using MyDmc.Api.Services.ItineraryCopilot;
 using MyDmc.Api.Services.ItineraryCopilot.SoftBooking;
+using MyDmc.Api.Services.Platform;
 using MyDmc.Api.Services.RoutePlanning;
+using MyDmc.Common.Security;
 using System.Text;
 using System.Globalization;
 using System.Text.RegularExpressions;
@@ -149,6 +152,8 @@ namespace MyDmc.Api.Controllers
         private readonly IItineraryCopilotAgentService _itineraryCopilotService;
         private readonly IItineraryToolDispatcher _itineraryToolDispatcher;
         private readonly IExcelSchemaResolverService? _schemaResolver;
+        private readonly ITenantSchemaPromptHydrator? _promptHydrator;
+        private readonly ITenantContext? _tenantContext;
 
         public AIChatController(
             MyDmcDbContext context, 
@@ -157,7 +162,9 @@ namespace MyDmc.Api.Controllers
             ILocalLlmService llmService,
             IItineraryCopilotAgentService itineraryCopilotService,
             IItineraryToolDispatcher itineraryToolDispatcher,
-            IExcelSchemaResolverService? schemaResolver = null)
+            IExcelSchemaResolverService? schemaResolver = null,
+            ITenantSchemaPromptHydrator? promptHydrator = null,
+            ITenantContext? tenantContext = null)
         {
             _context = context;
             _retrievalService = retrievalService;
@@ -166,6 +173,24 @@ namespace MyDmc.Api.Controllers
             _itineraryCopilotService = itineraryCopilotService;
             _itineraryToolDispatcher = itineraryToolDispatcher;
             _schemaResolver = schemaResolver;
+            _promptHydrator = promptHydrator;
+            _tenantContext = tenantContext;
+        }
+
+        private async Task<string> ResolveAssistantNameAsync()
+        {
+            var tid = _tenantContext != null && _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
+            if (_promptHydrator != null)
+            {
+                try
+                {
+                    var ctx = await _promptHydrator.BuildHydratedContextAsync(tid);
+                    if (!string.IsNullOrWhiteSpace(ctx.SmartAgentName))
+                        return ctx.SmartAgentName;
+                }
+                catch { }
+            }
+            return TenantLogoService.DeriveDefaultSmartAgentName(_tenantContext?.DisplayName);
         }
 
         [HttpPost("chat")]
@@ -267,7 +292,8 @@ namespace MyDmc.Api.Controllers
                             ? "The user query is in Turkish. Formulate your complete answer concisely in natural, professional Turkish using markdown. Retain exact numbers, currencies, tour codes, and markdown comparison tables from the factual data."
                             : "The user query is in English. Formulate your complete answer concisely in clear, professional English using markdown. Retain exact numbers, currencies, tour codes, and markdown comparison tables from the factual data.";
 
-                        var systemPrompt = "You are the AI Assistant Copilot for UNO ERP, a tour operating enterprise platform.\n" +
+                        var assistantName = await ResolveAssistantNameAsync();
+                        var systemPrompt = $"You are {assistantName}, the AI Assistant Copilot for this destination management workspace.\n" +
                                            "Your role is to explain workflows, tour rankings, and system financials based on verified live database facts.\n" +
                                            $"{langInstruction}\n" +
                                            "Preserve markdown tables and exact numbers. Do not alter financial figures.";
@@ -456,8 +482,9 @@ namespace MyDmc.Api.Controllers
                             ? "The user query is in Turkish. Formulate your complete answer concisely in natural, professional Turkish. Retain established ERP terms like Pax, Draft, Confirmed."
                             : "The user query is in English. Formulate your complete answer concisely in clear, professional English.";
 
-                        var systemPrompt = "You are the AI Assistant Copilot for UNO ERP, a tour operating enterprise platform.\n" +
-                                           "Your role is to explain workflows, SOPs, and system rules based on the provided UNO ERP User Manual context.\n" +
+                        var assistantName = await ResolveAssistantNameAsync();
+                        var systemPrompt = $"You are {assistantName}, the AI Assistant Copilot for this destination management workspace.\n" +
+                                           "Your role is to explain workflows, SOPs, and system rules based on the provided organization User Manual context.\n" +
                                            $"{langInstruction}\n" +
                                            "Use concise markdown formatting with bold headers and bullet points. Maximum 3-4 key paragraphs.\n\n" +
                                            "STRICT SECURITY RULES (NEVER VIOLATE):\n" +
@@ -615,7 +642,8 @@ namespace MyDmc.Api.Controllers
                 Datapoints = new List<GroundedDatapointDto>()
             };
 
-            response.Answer = $"👋 **I searched the UNO ERP Knowledge Base for \"{request.Query}\"**.\n\n" +
+            var fallbackAssistantName = await ResolveAssistantNameAsync();
+            response.Answer = $"👋 **[{fallbackAssistantName}] I searched your workspace Knowledge Base for \"{request.Query}\"**.\n\n" +
                 "While I couldn't find an exact step-by-step match, here are the primary operational hubs you can explore:\n\n" +
                 "• 🚌 **Tours & Departures**: Manage rooming manifests, status gates, and hotel costing at **[Tours](/tours)**.\n" +
                 "• 📁 **Commercial Contracts**: Group departures and monitor gross budgets at **[Projects](/projects)**.\n" +

@@ -10,7 +10,7 @@ const API = getApiUrl();
 const IDLE_TIMEOUT_MS = 10 * 60 * 1000; // 10 minutes idle threshold (Boss confirmed)
 const HEARTBEAT_INTERVAL_MS = 60 * 1000; // 60-second heartbeat
 const INTERACTION_THROTTLE_MS = 5 * 1000;
-const SESSION_KEY_STORAGE = 'uno_erp_activity_session_key';
+const SESSION_KEY_STORAGE = 'mydmc_activity_session_key';
 
 function getOrCreateSessionKey(): string {
   if (typeof window === 'undefined') return 'ssr';

@@ -36,6 +36,8 @@ namespace MyDmc.Api.Services.Platform
         public string AccentColor { get; set; } = "#0ea5e9";
         public string SidebarBg { get; set; } = "#0f172a";
         public string? LogoUrl { get; set; }
+        public string? SmartAgentName { get; set; }
+        public bool SeedDemoData { get; set; } = false;
     }
 
     public sealed record ProvisionTenantResult(
@@ -48,7 +50,9 @@ namespace MyDmc.Api.Services.Platform
         string AdminEmail,
         long ElapsedMs,
         bool WasAlreadyExistent,
-        IReadOnlyList<string> CompletedSteps);
+        IReadOnlyList<string> CompletedSteps,
+        string LoginUrl = "",
+        string SmartAgentName = "");
 
     public interface ITenantOnboardingOrchestrator
     {
@@ -105,17 +109,22 @@ namespace MyDmc.Api.Services.Platform
             var existing = await _db.PlatformTenants.FirstOrDefaultAsync(t => t.Slug == slug, ct);
             bool alreadyExisted = existing != null;
 
+            var smartAgentName = string.IsNullOrWhiteSpace(req.SmartAgentName)
+                ? TenantLogoService.DeriveDefaultSmartAgentName(req.DisplayName)
+                : req.SmartAgentName.Trim();
+
             var brandingJson = JsonSerializer.Serialize(new
             {
-                appTitle = $"{req.DisplayName} — MyDMC.ai",
+                appTitle = req.DisplayName.Trim(),
                 brandName = req.DisplayName.Trim(),
+                smartAgentName,
                 subtitle = "Destination Management Workspace",
                 logoUrl = string.IsNullOrWhiteSpace(req.LogoUrl) ? "/mydmc-logo.svg" : req.LogoUrl.Trim(),
                 primaryColor = string.IsNullOrWhiteSpace(req.PrimaryColor) ? "#2563eb" : req.PrimaryColor.Trim(),
                 accentColor = string.IsNullOrWhiteSpace(req.AccentColor) ? "#0ea5e9" : req.AccentColor.Trim(),
                 sidebarBg = string.IsNullOrWhiteSpace(req.SidebarBg) ? "#0f172a" : req.SidebarBg.Trim(),
                 pdfHeaderText = req.LegalName ?? req.DisplayName,
-                pdfFooterText = $"Powered by MyDMC.ai · {req.DisplayName}",
+                pdfFooterText = req.DisplayName.Trim(),
                 isUnoClassic = false
             });
 
@@ -343,6 +352,7 @@ namespace MyDmc.Api.Services.Platform
             await _db.SaveChangesAsync(ct);
             steps.Add("5.TenantAdminAndAudit");
 
+            var loginUrl = $"/{tenant.Slug}/login";
             sw.Stop();
             return new ProvisionTenantResult(
                 tenant.Id,
@@ -354,7 +364,9 @@ namespace MyDmc.Api.Services.Platform
                 cleanAdminEmail,
                 sw.ElapsedMilliseconds,
                 alreadyExisted,
-                steps);
+                steps,
+                loginUrl,
+                smartAgentName);
         }
 
         private static string NormalizeSlug(string raw)

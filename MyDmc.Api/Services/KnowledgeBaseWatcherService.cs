@@ -39,7 +39,6 @@ namespace MyDmc.Api.Services
             {
                 Path.Combine(currentDir, "..", "UserManuals"),
                 Path.Combine(currentDir, "UserManuals"),
-                @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals",
                 Path.Combine(currentDir, "wwwroot", "KB"),
                 Path.Combine(baseDir, "wwwroot", "KB")
             };

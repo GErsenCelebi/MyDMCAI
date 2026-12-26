@@ -12,11 +12,11 @@ if (isBuild) {
   nextConfig.rewrites = async () => [
     {
       source: '/api/:path*',
-      destination: 'http://localhost:8001/api/:path*'
+      destination: 'http://localhost:8101/api/:path*'
     },
     {
       source: '/uploads/:path*',
-      destination: 'http://localhost:8001/uploads/:path*'
+      destination: 'http://localhost:8101/uploads/:path*'
     }
   ];
 }

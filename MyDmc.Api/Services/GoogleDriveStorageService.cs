@@ -31,8 +31,7 @@ namespace MyDmc.Api.Services
                 {
                     Path.Combine(AppContext.BaseDirectory, "unoerp-storage-9c49eccb2ea7.json"),
                     Path.Combine(Directory.GetCurrentDirectory(), "unoerp-storage-9c49eccb2ea7.json"),
-                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "unoerp-storage-9c49eccb2ea7.json"),
-                    @"C:\Ersen\Projects_2025\Uno_ERP\Publish\unoerp-storage-9c49eccb2ea7.json"
+                    Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "unoerp-storage-9c49eccb2ea7.json")
                 };
 
                 string? keyPath = candidatePaths.FirstOrDefault(File.Exists);
@@ -46,7 +45,7 @@ namespace MyDmc.Api.Services
                     _driveService = new DriveService(new BaseClientService.Initializer
                     {
                         HttpClientInitializer = credential,
-                        ApplicationName = "UNO_ERP"
+                        ApplicationName = "MyDMC_AI"
                     });
                 }
                 else

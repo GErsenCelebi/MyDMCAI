@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8001';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8101';
 const DB_NAME = process.env.MYDMC_DB || 'MyDmcDb';
 const SQL_SERVER = '(localdb)\\MSSQLLocalDB';
 

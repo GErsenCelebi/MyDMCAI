@@ -96,30 +96,7 @@ export default function Sidebar() {
           {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
 
-      <div className={`h-14 flex items-center ${isDarkMode ? 'border-b border-slate-800/90' : 'border-b border-slate-200'} shrink-0 ${isCollapsed ? 'justify-center px-0' : 'px-3 justify-between'}`}>
-        <div className="flex items-center gap-2 min-w-0">
-          <div className={`p-1 rounded-xl ${isDarkMode ? 'bg-slate-900 border border-slate-700/80 shadow-inner' : 'bg-slate-100 border border-slate-200'} flex items-center justify-center shrink-0`}>
-            <img
-              src={tenant.branding.logoUrl || '/mydmc-logo.svg'}
-              alt={tenant.branding.brandName || tenant.displayName || 'MyDMC.ai'}
-              data-testid="sidebar-tenant-logo"
-              onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
-              className={`object-contain rounded ${isCollapsed ? 'w-6 h-6' : 'w-7 h-7'}`}
-            />
-          </div>
-          {!isCollapsed && (
-            <div className="min-w-0 flex flex-col leading-tight">
-              <span className={`font-extrabold text-sm ${isDarkMode ? 'text-white' : 'text-slate-900'} tracking-tight whitespace-nowrap truncate`}>
-                MyDMC.ai
-              </span>
-              {tenant.displayName && tenant.displayName !== 'MyDMC.ai' && (
-                <span className={`text-[10px] font-medium ${isDarkMode ? 'text-slate-400' : 'text-slate-500'} whitespace-nowrap truncate`} title={tenant.displayName}>
-                  {tenant.branding.brandName || tenant.displayName}
-                </span>
-              )}
-            </div>
-          )}
-        </div>
+      <div className={`h-12 sm:h-14 flex items-center ${isDarkMode ? 'border-b border-slate-800/90' : 'border-b border-slate-200'} shrink-0 ${isCollapsed ? 'justify-center px-0' : 'px-3 justify-end'}`}>
         {!isCollapsed && (
           <button
             type="button"

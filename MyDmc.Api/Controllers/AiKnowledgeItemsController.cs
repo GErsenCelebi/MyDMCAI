@@ -143,9 +143,10 @@ namespace MyDmc.Api.Controllers
                 await file.CopyToAsync(stream);
             }
 
-            // Also save dev copy in UserManuals/KB if running locally
-            var devKbFolder = @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals\KB";
-            if (Directory.Exists(@"C:\Ersen\Projects_2025\Uno_ERP\UserManuals"))
+            // Also save dev copy in repo-local UserManuals/KB if running locally
+            var devUserManualsRoot = Path.GetFullPath(Path.Combine(Directory.GetCurrentDirectory(), "..", "UserManuals"));
+            var devKbFolder = Path.Combine(devUserManualsRoot, "KB");
+            if (Directory.Exists(devUserManualsRoot))
             {
                 if (!Directory.Exists(devKbFolder)) Directory.CreateDirectory(devKbFolder);
                 var devSavedPath = Path.Combine(devKbFolder, Path.GetFileName(file.FileName));

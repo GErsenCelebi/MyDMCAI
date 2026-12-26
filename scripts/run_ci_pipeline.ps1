@@ -1,7 +1,7 @@
 param(
     [ValidateSet("QuickVerify", "Full")]
     [string]$Mode = "QuickVerify",
-    [string]$BaseUrl = "http://localhost:8001"
+    [string]$BaseUrl = "http://localhost:8101"
 )
 
 $ErrorActionPreference = "Stop"
@@ -9,11 +9,11 @@ $RepoRoot = Split-Path -Parent $PSScriptRoot
 Write-Host "=== UNO ERP CI PIPELINE ($Mode) ===" -ForegroundColor Cyan
 
 Write-Host "[1/3] Running Backend xUnit Suite (incl. #64 QuantumAI 160-case & #157 SecOps & #160 HardBooking Safety)..." -ForegroundColor Yellow
-dotnet test "$RepoRoot\Uno_API\Uno_API.Tests\Uno_API.Tests.csproj" -p:BuildUnoCrmOnBuild=false --verbosity minimal
+dotnet test "$RepoRoot\MyDmc.Api.Tests\MyDmc.Api.Tests.csproj" -p:BuildSpa=false --verbosity minimal
 if ($LASTEXITCODE -ne 0) { throw "dotnet test failed with exit code $LASTEXITCODE" }
 
 Write-Host "[2/3] Running Next.js TypeScript Check..." -ForegroundColor Yellow
-Push-Location "$RepoRoot\Uno_CRM"
+Push-Location "$RepoRoot\MyDmc.Web"
 try {
     npx tsc --noEmit --ignoreDeprecations 6.0
     if ($LASTEXITCODE -ne 0) { throw "TypeScript check failed with exit code $LASTEXITCODE" }

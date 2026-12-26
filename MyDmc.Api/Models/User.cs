@@ -19,6 +19,8 @@ namespace MyDmc.Api.Models
     {
         public string Email { get; set; } = string.Empty;
         public string Password { get; set; } = string.Empty;
+        public string? TenantSlug { get; set; }
+        public bool IsPlatformLogin { get; set; } = false;
     }
 
     public class LoginResponse
@@ -37,6 +39,8 @@ namespace MyDmc.Api.Models
         public int? GuideId { get; set; }
         public int TenantId { get; set; } = 0;
         public string TenantSlug { get; set; } = "uno-dmc";
+        public string? SmartAgentName { get; set; }
+        public bool IsPlatformLogin { get; set; } = false;
         public string? Token { get; set; }
         public string LoginTime { get; set; } = string.Empty;
     }

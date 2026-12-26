@@ -1,31 +1,37 @@
-# Run Apps Script for UNO ERP
+# Run Apps Script for MyDMC.ai (isolated from UNO_ERP on ports 8000/8001)
+# Dedicated MyDMC.ai ports:
+#   - API & Monolith UI: http://localhost:8101
+#   - Next.js Dev UI:    http://localhost:8100
+#   - Optional Gateway:  http://localhost:8102
 
-# 1. Kill any existing processes running on Port 8001 (API) and Port 8000 (CRM) using process tree kill
-Get-NetTCPConnection -LocalPort 8001, 8000 -State Listen -ErrorAction SilentlyContinue | ForEach-Object {
-    Write-Host "Killing process tree on port $($_.LocalPort) (PID: $($_.OwningProcess))..." -ForegroundColor Yellow
-    taskkill /PID $_.OwningProcess /F /T 2>$null
+# 1. Kill any existing MyDMC.ai processes running on Port 8101 (API) and Port 8100 (Web) ONLY
+Get-NetTCPConnection -LocalPort 8101, 8100 -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -Unique | ForEach-Object {
+    Write-Host "Killing process tree on port PID: $_..." -ForegroundColor Yellow
+    taskkill /PID $_ /F /T 2>$null
 }
 
-# 2. Specifically target and kill lingering dotnet or node processes related to this project
-Write-Host "Cleaning up lingering Uno ERP processes..." -ForegroundColor Yellow
-Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe' OR Name = 'Uno_API.exe'" | Where-Object { $_.CommandLine -match "Uno_API" } | ForEach-Object {
+# 2. Specifically target and kill lingering dotnet or node processes belonging to MyDMCAI only
+Write-Host "Cleaning up lingering MyDMC.ai processes..." -ForegroundColor Yellow
+Get-CimInstance Win32_Process -Filter "Name = 'dotnet.exe' OR Name = 'MyDmc.Api.exe'" | Where-Object { $_.CommandLine -match "MyDmc\.Api" } | ForEach-Object {
     taskkill /PID $_.ProcessId /F /T 2>$null
 }
-Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -match "uno_crm" -or $_.CommandLine -match "Uno_CRM" } | ForEach-Object {
+Get-CimInstance Win32_Process -Filter "Name = 'node.exe'" | Where-Object { $_.CommandLine -match "MyDMCAI\\MyDmc\.Web" } | ForEach-Object {
     taskkill /PID $_.ProcessId /F /T 2>$null
 }
 
-# Wait a brief moment to ensure ports are freed
 Start-Sleep -Seconds 2
 
 $rootDir = if ($PSScriptRoot) { $PSScriptRoot } else { Get-Location }
 
-Write-Host "Starting UNO ERP Backend (.NET 9 Web API on Port 8001)..." -ForegroundColor Green
-Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$rootDir\Uno_API\Uno_API\Uno_API.csproj`" --launch-profile http" -WorkingDirectory $rootDir
+Write-Host "Starting MyDMC.ai Backend (.NET 10 Web API & Monolith UI on Port 8101)..." -ForegroundColor Green
+Start-Process -FilePath "dotnet" -ArgumentList "run --project `"$rootDir\MyDmc.Api\MyDmc.Api.csproj`" --launch-profile http" -WorkingDirectory "$rootDir\MyDmc.Api"
 
-Write-Host "Starting UNO ERP Frontend (Next.js on Port 8000)..." -ForegroundColor Blue
-Start-Process -FilePath "cmd.exe" -ArgumentList "/k npm run dev" -WorkingDirectory "$rootDir\Uno_CRM"
+Write-Host "Starting MyDMC.ai Frontend (Next.js Dev Server on Port 8100)..." -ForegroundColor Blue
+Start-Process -FilePath "cmd.exe" -ArgumentList "/k npm run dev" -WorkingDirectory "$rootDir\MyDmc.Web"
 
-Write-Host "Both applications have been launched in new windows!"
-Write-Host "API: http://localhost:8001/api/projects"
-Write-Host "UI: http://localhost:8000"
+Write-Host "Both MyDMC.ai applications have been launched in new windows!"
+Write-Host "API & Monolith UI:           http://localhost:8101"
+Write-Host "Next.js Dev UI:              http://localhost:8100"
+Write-Host "Platform SuperAdmin Login:   http://localhost:8101/platform/login"
+Write-Host "Uno DMC Login:               http://localhost:8101/uno-dmc/login"
+Write-Host "Demo DMC Login:              http://localhost:8101/demo-dmc/login"

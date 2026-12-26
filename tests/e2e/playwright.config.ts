@@ -25,7 +25,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   use: {
-    baseURL: process.env.BASE_URL || 'http://localhost:8001',
+    baseURL: process.env.BASE_URL || 'http://localhost:8101',
     headless: true,
     launchOptions: executablePath ? { executablePath } : undefined,
     trace: 'retain-on-failure',

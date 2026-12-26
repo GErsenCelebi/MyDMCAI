@@ -47,6 +47,7 @@ import RateHawkSoftBookingWizard from '@/components/itinerary/RateHawkSoftBookin
 import RouteGuideUploadModal from '@/components/route-plans/RouteGuideUploadModal';
 import ImportProjectItineraryModal from '@/components/projects/ImportProjectItineraryModal';
 import { useFeatureFlags, FEATURE_FLAGS } from '@/context/FeatureFlagsContext';
+import { useTenantBootstrap, deriveSmartAgentName } from '@/context/TenantBootstrapContext';
 
 const API = getApiUrl();
 
@@ -386,6 +387,9 @@ function FormattedMessage({ text, isUser }: { text: string; isUser: boolean }) {
 }
 
 export default function AIChatDrawer() {
+  const { tenant } = useTenantBootstrap();
+  const agentName = tenant.branding?.smartAgentName || deriveSmartAgentName(tenant.branding?.brandName || tenant.displayName);
+  const agentLogo = tenant.branding?.logoUrl || '/mydmc-logo.svg';
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -820,7 +824,7 @@ export default function AIChatDrawer() {
 
     // 2. Receipt / Guide Report Image (.jpg, .jpeg, .png)
     if (['.jpg', '.jpeg', '.png'].includes(ext)) {
-      handleSend(`can co-pilot scan and process the "guide_report" file in "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests" and add the details as expenses and revenue then attach it to invoices ?`);
+      handleSend(`can co-pilot scan and process the "guide_report" file in "c:\\Ersen\\AIProjects_2026\\MyDMCAI\\tests" and add the details as expenses and revenue then attach it to invoices ?`);
       return;
     }
 
@@ -1223,17 +1227,23 @@ export default function AIChatDrawer() {
           type="button"
           suppressHydrationWarning
           onClick={() => setIsOpen(true)}
-          aria-label="Open Uno Smart Agent"
+          aria-label={`Open ${agentName}`}
+          data-testid="smart-agent-trigger"
           className="fixed bottom-[72px] right-3 md:bottom-6 md:right-6 z-20 md:z-50 flex items-center gap-2 md:gap-3 px-2.5 py-2 md:px-4 md:py-2.5 bg-gradient-to-r from-purple-600 via-indigo-600 to-purple-700 hover:from-purple-700 hover:via-indigo-700 hover:to-purple-800 text-white rounded-2xl shadow-xl shadow-purple-500/30 border border-purple-400/30 transition-all hover:scale-105 active:scale-95 group font-bold text-sm"
         >
           <div className="relative flex items-center justify-center">
             <div className="w-7 h-7 rounded-xl bg-white/20 p-1 flex items-center justify-center backdrop-blur-xs shadow-inner">
-              <img src="/logo.png" alt="Uno" className="w-full h-full object-contain" />
+              <img
+                src={agentLogo}
+                alt={agentName}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                className="w-full h-full object-contain rounded"
+              />
             </div>
             <Sparkles className="w-3.5 h-3.5 animate-pulse text-amber-300 absolute -top-1.5 -right-1.5 drop-shadow" />
             <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-emerald-400 rounded-full animate-ping" />
           </div>
-          <span className="hidden md:inline tracking-wide">Uno Smart Agent ✨</span>
+          <span className="hidden md:inline tracking-wide">{agentName} ✨</span>
         </button>
       )}
 
@@ -1265,13 +1275,19 @@ export default function AIChatDrawer() {
             <div className="flex items-center gap-2.5">
               <div className="relative">
                 <div className="w-9 h-9 rounded-xl bg-white/10 border border-purple-400/30 p-1.5 flex items-center justify-center shadow-inner">
-                  <img src="/logo.png" alt="Uno" className="w-full h-full object-contain" />
+                  <img
+                    src={agentLogo}
+                    alt={agentName}
+                    data-testid="smart-agent-logo"
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                    className="w-full h-full object-contain rounded"
+                  />
                 </div>
                 <Sparkles className="w-3.5 h-3.5 text-amber-300 absolute -top-1 -right-1 animate-pulse" />
               </div>
               <div>
-                <div className="font-bold text-sm flex items-center gap-1.5">
-                  Uno Smart Agent
+                <div className="font-bold text-sm flex items-center gap-1.5" data-testid="smart-agent-title">
+                  {agentName}
                   <span className="text-[10px] bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full border border-emerald-400/30 font-mono">LIVE</span>
                   {typeof window !== 'undefined' && window.location.pathname.includes('/tours/') && (
                     <span className="text-[10px] bg-purple-500/30 text-purple-200 px-2 py-0.5 rounded-full border border-purple-400/30 font-medium">
@@ -1307,7 +1323,12 @@ export default function AIChatDrawer() {
               <div key={msg.id} className={`flex gap-3 ${msg.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
                 {msg.sender === 'ai' && (
                   <div className="w-8 h-8 rounded-xl bg-white border border-purple-200/80 flex items-center justify-center shrink-0 mt-1 p-1 shadow-xs">
-                    <img src="/logo.png" alt="Uno" className="w-5 h-5 object-contain" />
+                    <img
+                      src={agentLogo}
+                      alt={agentName}
+                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                      className="w-5 h-5 object-contain rounded"
+                    />
                   </div>
                 )}
 
@@ -1893,7 +1914,7 @@ export default function AIChatDrawer() {
                           <div className="flex items-center gap-2">
                             <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
                             <div>
-                              <div className="font-bold text-xs">Committed to Uno_ERP: Tour #{msg.itineraryCommitted.tourId}</div>
+                              <div className="font-bold text-xs">Committed to Workspace: Tour #{msg.itineraryCommitted.tourId}</div>
                               <div className="text-[10px] text-emerald-700">{msg.itineraryCommitted.variantName} line items & hotel vouchers created.</div>
                             </div>
                           </div>
@@ -2123,7 +2144,12 @@ export default function AIChatDrawer() {
             {loading && (
               <div className="flex gap-3 justify-start items-center">
                 <div className="w-8 h-8 rounded-xl bg-white border border-purple-200/80 flex items-center justify-center shrink-0 p-1 shadow-xs">
-                  <img src="/logo.png" alt="Uno" className="w-5 h-5 object-contain animate-pulse" />
+                  <img
+                    src={agentLogo}
+                    alt={agentName}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                    className="w-5 h-5 object-contain animate-pulse rounded"
+                  />
                 </div>
                 <div className="bg-white p-3 rounded-2xl border border-slate-200 text-slate-400 text-xs flex items-center gap-2">
                   <Loader2 className="w-4 h-4 animate-spin text-purple-600" /> Searching Knowledge Base...
@@ -2302,7 +2328,7 @@ export default function AIChatDrawer() {
                   { label: '➖ Remove Day', query: 'Remove itinerary day 7 and redistribute nights' },
                   { label: '📋 List Saved Itineraries', query: 'List saved itineraries in Central Europe' },
                   { label: '❌ Cancel All Hotels', query: 'please cancel all hotel bookings for this tour' },
-                  { label: '📑 Process Guide Report', query: 'can co-pilot scan and process the "guide_report" file in "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests" and add the details as expenses and revenue then attach it to invoices ?' },
+                  { label: '📑 Process Guide Report', query: 'can co-pilot scan and process the "guide_report" file in "c:\\Ersen\\AIProjects_2026\\MyDMCAI\\tests" and add the details as expenses and revenue then attach it to invoices ?' },
                   { label: '🚀 Publish Itinerary', query: 'Publish tour itinerary with 4★ Quality Package' }
                 ].map((item, i) => (
                   <button

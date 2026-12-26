@@ -12,6 +12,7 @@ using Microsoft.Extensions.Caching.Memory;
 using MyDmc.Api.Data;
 using MyDmc.Api.Middleware;
 using MyDmc.Api.Models.Platform;
+using MyDmc.Api.Services.Ai;
 using MyDmc.Api.Services.Platform;
 using MyDmc.Api.Services.Storage;
 using MyDmc.Common.Security;
@@ -28,6 +29,7 @@ namespace MyDmc.Api.Controllers
         public string? CustomDomain { get; set; }
         public string? BrandName { get; set; }
         public string? AppTitle { get; set; }
+        public string? SmartAgentName { get; set; }
         public string? Subtitle { get; set; }
         public string? LogoUrl { get; set; }
         public string? PrimaryColor { get; set; }
@@ -48,19 +50,25 @@ namespace MyDmc.Api.Controllers
         private readonly ITenantConfigurationComposer _composer;
         private readonly ITenantStorageAdapter _storage;
         private readonly IMemoryCache _cache;
+        private readonly ITenantLogoService? _logoService;
+        private readonly ITenantSchemaPromptHydrator? _hydrator;
 
         public TenantOrganizationController(
             MyDmcDbContext db,
             ITenantContext tenantContext,
             ITenantConfigurationComposer composer,
             ITenantStorageAdapter storage,
-            IMemoryCache cache)
+            IMemoryCache cache,
+            ITenantLogoService? logoService = null,
+            ITenantSchemaPromptHydrator? hydrator = null)
         {
             _db = db;
             _tenantContext = tenantContext;
             _composer = composer;
             _storage = storage;
             _cache = cache;
+            _logoService = logoService;
+            _hydrator = hydrator;
         }
 
         private bool IsTenantAdminOrSuperAdmin()
@@ -82,10 +90,20 @@ namespace MyDmc.Api.Controllers
 
             if (tenant == null) return NotFound(new { error = "Tenant workspace not found." });
 
-            object? branding = null;
-            if (!string.IsNullOrWhiteSpace(tenant.BrandingJson))
+            JsonObject brandingObj;
+            try
             {
-                try { branding = JsonSerializer.Deserialize<JsonElement>(tenant.BrandingJson); } catch { }
+                brandingObj = !string.IsNullOrWhiteSpace(tenant.BrandingJson)
+                    ? JsonNode.Parse(tenant.BrandingJson)?.AsObject() ?? new JsonObject()
+                    : new JsonObject();
+            }
+            catch
+            {
+                brandingObj = new JsonObject();
+            }
+            if (!brandingObj.ContainsKey("smartAgentName") || string.IsNullOrWhiteSpace(brandingObj["smartAgentName"]?.ToString()))
+            {
+                brandingObj["smartAgentName"] = TenantLogoService.DeriveDefaultSmartAgentName(tenant.DisplayName);
             }
 
             return Ok(new
@@ -101,7 +119,9 @@ namespace MyDmc.Api.Controllers
                 tenant.DefaultLocale,
                 tenant.IsPrimaryDefault,
                 tenant.PublishedConfigVersion,
-                branding,
+                loginUrl = $"/{tenant.Slug}/login",
+                smartAgentName = brandingObj["smartAgentName"]?.GetValue<string>(),
+                branding = JsonSerializer.Deserialize<JsonElement>(brandingObj.ToJsonString()),
                 domains = tenant.Domains.Select(d => new
                 {
                     d.Id,
@@ -131,17 +151,22 @@ namespace MyDmc.Api.Controllers
             if (!string.IsNullOrWhiteSpace(req.DefaultTimezone)) tenant.DefaultTimezone = req.DefaultTimezone.Trim();
             if (!string.IsNullOrWhiteSpace(req.DefaultLocale)) tenant.DefaultLocale = req.DefaultLocale.Trim().ToLowerInvariant();
 
+            var smartAgentName = string.IsNullOrWhiteSpace(req.SmartAgentName)
+                ? TenantLogoService.ExtractSmartAgentName(tenant.BrandingJson, tenant.DisplayName)
+                : req.SmartAgentName.Trim();
+
             var brandingPatch = JsonSerializer.Serialize(new
             {
-                appTitle = req.AppTitle ?? $"{tenant.DisplayName} — MyDMC.ai",
-                brandName = req.BrandName ?? tenant.DisplayName,
+                appTitle = string.IsNullOrWhiteSpace(req.AppTitle) ? tenant.DisplayName : req.AppTitle.Trim(),
+                brandName = string.IsNullOrWhiteSpace(req.BrandName) ? tenant.DisplayName : req.BrandName.Trim(),
+                smartAgentName,
                 subtitle = req.Subtitle ?? "Travel Operations & DMC Management",
-                logoUrl = string.IsNullOrWhiteSpace(req.LogoUrl) ? "/mydmc-logo.svg" : req.LogoUrl.Trim(),
+                logoUrl = string.IsNullOrWhiteSpace(req.LogoUrl) ? TenantLogoService.DefaultFallbackLogoUrl : req.LogoUrl.Trim(),
                 primaryColor = string.IsNullOrWhiteSpace(req.PrimaryColor) ? "#2563eb" : req.PrimaryColor.Trim(),
                 accentColor = string.IsNullOrWhiteSpace(req.AccentColor) ? "#0ea5e9" : req.AccentColor.Trim(),
                 sidebarBg = string.IsNullOrWhiteSpace(req.SidebarBg) ? "#0f172a" : req.SidebarBg.Trim(),
                 pdfHeaderText = req.PdfHeaderText ?? tenant.LegalName,
-                pdfFooterText = req.PdfFooterText ?? $"Powered by MyDMC.ai · {tenant.DisplayName}",
+                pdfFooterText = req.PdfFooterText ?? tenant.DisplayName,
                 isUnoClassic = tenant.IsPrimaryDefault
             });
 
@@ -181,8 +206,10 @@ namespace MyDmc.Api.Controllers
                 TenantResolutionMiddleware.InvalidateHostCache(_cache, d.Hostname);
             }
             TenantResolutionMiddleware.InvalidateHostCache(_cache, $"{tenant.Slug}.mydmc.ai");
+            TenantResolutionMiddleware.InvalidateSlugCache(_cache, tenant.Slug);
+            _hydrator?.EvictTenantContext(tenantId);
 
-            return Ok(new { success = true, tenant.Id, tenant.Slug, tenant.DisplayName, publishedVersion = draft.Version });
+            return Ok(new { success = true, tenant.Id, tenant.Slug, tenant.DisplayName, smartAgentName, loginUrl = $"/{tenant.Slug}/login", publishedVersion = draft.Version });
         }
 
         [HttpPost("logo")]
@@ -195,6 +222,21 @@ namespace MyDmc.Api.Controllers
             if (file == null || file.Length == 0)
                 return BadRequest(new { error = "Please select a logo image file." });
 
+            var tenantId = _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
+            var actorEmail = Request?.Headers["X-User-Email"].FirstOrDefault() ?? "tenant-admin";
+
+            if (_logoService != null)
+            {
+                var res = await _logoService.UploadTenantLogoAsync(tenantId, file, actorEmail, ct);
+                if (!res.Ok)
+                {
+                    if (res.Error?.Contains("not found", StringComparison.OrdinalIgnoreCase) == true)
+                        return NotFound(new { error = res.Error });
+                    return BadRequest(new { error = res.Error });
+                }
+                return Ok(new { logoUrl = res.LogoUrl, publishedVersion = res.PublishedVersion });
+            }
+
             if (file.Length > 2_097_152)
                 return BadRequest(new { error = "Logo file size must not exceed 2 MB." });
 
@@ -202,7 +244,6 @@ namespace MyDmc.Api.Controllers
             if (!AllowedLogoExtensions.Contains(ext))
                 return BadRequest(new { error = "Allowed logo formats: PNG, JPG, SVG, WEBP." });
 
-            var tenantId = _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
             var tenant = await _db.PlatformTenants.FirstOrDefaultAsync(t => t.Id == tenantId, ct);
             if (tenant == null) return NotFound(new { error = "Tenant workspace not found." });
 
@@ -240,10 +281,11 @@ namespace MyDmc.Api.Controllers
             }
             brandingObj["logoUrl"] = logoUrl;
             if (!brandingObj.ContainsKey("brandName")) brandingObj["brandName"] = tenant.DisplayName;
-            if (!brandingObj.ContainsKey("appTitle")) brandingObj["appTitle"] = $"{tenant.DisplayName} — MyDMC.ai";
+            if (!brandingObj.ContainsKey("appTitle")) brandingObj["appTitle"] = tenant.DisplayName;
+            if (!brandingObj.ContainsKey("smartAgentName"))
+                brandingObj["smartAgentName"] = TenantLogoService.DeriveDefaultSmartAgentName(tenant.DisplayName);
 
             var patchJson = brandingObj.ToJsonString();
-            var actorEmail = Request?.Headers["X-User-Email"].FirstOrDefault() ?? "tenant-admin";
             tenant.BrandingJson = patchJson;
             tenant.UpdatedAtUtc = DateTime.UtcNow;
             await _db.SaveChangesAsync(ct);
@@ -251,8 +293,66 @@ namespace MyDmc.Api.Controllers
             var draft = await _composer.SaveDraftAsync(tenantId, "Branding", patchJson, actorEmail, ct);
             await _composer.PublishDraftAsync(tenantId, "Branding", draft.Version, actorEmail, ct);
             TenantResolutionMiddleware.InvalidateSlugCache(_cache, tenant.Slug);
+            _hydrator?.EvictTenantContext(tenantId);
 
             return Ok(new { logoUrl, publishedVersion = draft.Version });
+        }
+
+        [HttpDelete("logo")]
+        public async Task<IActionResult> DeleteLogo(CancellationToken ct)
+        {
+            if (!IsTenantAdminOrSuperAdmin())
+                return StatusCode(403, new { error = "Only Tenant Administrators can remove organization logos." });
+
+            var tenantId = _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
+            var actorEmail = Request?.Headers["X-User-Email"].FirstOrDefault() ?? "tenant-admin";
+
+            if (_logoService != null)
+            {
+                var res = await _logoService.DeleteTenantLogoAsync(tenantId, actorEmail, ct);
+                if (!res.Ok) return NotFound(new { error = res.Error });
+                return Ok(new { logoUrl = res.LogoUrl, publishedVersion = res.PublishedVersion });
+            }
+
+            var tenant = await _db.PlatformTenants.FirstOrDefaultAsync(t => t.Id == tenantId, ct);
+            if (tenant == null) return NotFound(new { error = "Tenant workspace not found." });
+
+            var brandingDir = Path.Combine(_storage.GetTenantRootPath(), "branding");
+            if (Directory.Exists(brandingDir))
+            {
+                foreach (var oldExt in AllowedLogoExtensions)
+                {
+                    var oldPath = Path.Combine(brandingDir, $"logo{oldExt}");
+                    if (System.IO.File.Exists(oldPath))
+                    {
+                        try { System.IO.File.Delete(oldPath); } catch { }
+                    }
+                }
+            }
+
+            JsonObject brandingObj;
+            try
+            {
+                brandingObj = !string.IsNullOrWhiteSpace(tenant.BrandingJson)
+                    ? JsonNode.Parse(tenant.BrandingJson)?.AsObject() ?? new JsonObject()
+                    : new JsonObject();
+            }
+            catch
+            {
+                brandingObj = new JsonObject();
+            }
+            brandingObj["logoUrl"] = TenantLogoService.DefaultFallbackLogoUrl;
+            var patchJson = brandingObj.ToJsonString();
+            tenant.BrandingJson = patchJson;
+            tenant.UpdatedAtUtc = DateTime.UtcNow;
+            await _db.SaveChangesAsync(ct);
+
+            var draft = await _composer.SaveDraftAsync(tenantId, "Branding", patchJson, actorEmail, ct);
+            await _composer.PublishDraftAsync(tenantId, "Branding", draft.Version, actorEmail, ct);
+            TenantResolutionMiddleware.InvalidateSlugCache(_cache, tenant.Slug);
+            _hydrator?.EvictTenantContext(tenantId);
+
+            return Ok(new { logoUrl = TenantLogoService.DefaultFallbackLogoUrl, publishedVersion = draft.Version });
         }
 
         [HttpPost("verify-domain")]

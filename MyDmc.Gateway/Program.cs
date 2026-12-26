@@ -96,7 +96,7 @@ if (serveLocalSpa && !string.IsNullOrWhiteSpace(app.Environment.WebRootPath) && 
 app.MapGet("/gateway/health", (IConfiguration config) =>
 {
     var downstream = config["ReverseProxy:Clusters:uno-api-standard:Destinations:primary:Address"]
-        ?? "http://localhost:8001/";
+        ?? "http://localhost:8101/";
 
     return Results.Ok(new
     {

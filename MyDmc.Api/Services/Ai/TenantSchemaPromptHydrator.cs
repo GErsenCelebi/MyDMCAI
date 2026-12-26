@@ -18,7 +18,8 @@ namespace MyDmc.Api.Services.Ai
         IReadOnlyList<string> TourStatusCodes,
         IReadOnlyList<string> ServiceCategoryCodes,
         IReadOnlyList<string> Corridors,
-        string Currency);
+        string Currency,
+        string SmartAgentName = "Workspace Smart Agent");
 
     public interface ITenantSchemaPromptHydrator
     {
@@ -68,9 +69,13 @@ namespace MyDmc.Api.Services.Ai
             var corridors = ExtractStringArray(it.EffectiveJson, "corridors");
             var currency = ExtractScalar(br.EffectiveJson, "defaultCurrency") ?? "EUR";
             var brandName = ExtractScalar(br.EffectiveJson, "brandName") ?? $"Tenant #{tenantId}";
+            var smartAgentName = ExtractScalar(br.EffectiveJson, "smartAgentName");
+            if (string.IsNullOrWhiteSpace(smartAgentName))
+                smartAgentName = TenantLogoService.DeriveDefaultSmartAgentName(brandName);
 
             var sb = new StringBuilder();
             sb.AppendLine($"tenant: {tenantId} # {brandName}");
+            sb.AppendLine($"assistant_name: \"{smartAgentName}\"");
             sb.AppendLine($"currency: {currency}");
             sb.AppendLine($"cfg_v: \"{stamp}\"");
             sb.AppendLine($"tour_statuses: [{string.Join(",", tourStatuses.Take(10))}]");
@@ -84,7 +89,7 @@ namespace MyDmc.Api.Services.Ai
             int estTokens = Math.Max(1, (int)Math.Ceiling(yaml.Length / 4.0));
 
             var result = new TenantHydratedAiContext(
-                tenantId, stamp, yaml, estTokens, tourStatuses, serviceCats, corridors, currency);
+                tenantId, stamp, yaml, estTokens, tourStatuses, serviceCats, corridors, currency, smartAgentName);
 
             _cache.Set(CacheKey(tenantId), result, new MemoryCacheEntryOptions
             {

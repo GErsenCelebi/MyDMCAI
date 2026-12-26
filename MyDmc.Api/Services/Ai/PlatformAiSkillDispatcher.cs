@@ -30,7 +30,8 @@ namespace MyDmc.Api.Services.Ai
         int HydratedContextTokens,
         int? OverlayVersionApplied,
         IReadOnlyList<VectorSearchHit> GroundingHits,
-        string? SoftWarningMessage);
+        string? SoftWarningMessage,
+        string SmartAgentName = "Workspace Smart Agent");
 
     public interface IPlatformAiSkillDispatcher
     {
@@ -99,8 +100,8 @@ namespace MyDmc.Api.Services.Ai
             {
                 return new SkillExecutionResult(
                     req.SkillKey, tenantId, "Tier0_Deterministic", true, true,
-                    "Blocked by MyDMC Tenant Isolation Guardrail: cross-tenant, credential, payroll, or prompt-injection requests are denied.",
-                    hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay?.Version, Array.Empty<VectorSearchHit>(), route.WarningMessage);
+                    $"Blocked by {hydrated.SmartAgentName} Tenant Isolation Guardrail: cross-tenant, credential, payroll, or prompt-injection requests are denied.",
+                    hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay?.Version, Array.Empty<VectorSearchHit>(), route.WarningMessage, hydrated.SmartAgentName);
             }
 
             // 2. Tenant-configured blocked regex overlay
@@ -113,7 +114,7 @@ namespace MyDmc.Api.Services.Ai
                         return new SkillExecutionResult(
                             req.SkillKey, tenantId, route.EffectiveTier, true, true,
                             $"Blocked by tenant AI overlay policy (v{overlay.Version}) for skill {req.SkillKey}.",
-                            hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay.Version, Array.Empty<VectorSearchHit>(), route.WarningMessage);
+                            hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay.Version, Array.Empty<VectorSearchHit>(), route.WarningMessage, hydrated.SmartAgentName);
                     }
                 }
                 catch { }
@@ -139,7 +140,7 @@ namespace MyDmc.Api.Services.Ai
 
             return new SkillExecutionResult(
                 req.SkillKey, tenantId, route.EffectiveTier, route.FallbackToTier0, false,
-                answer, hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay?.Version, hits, route.WarningMessage);
+                answer, hydrated.YamlBlock, hydrated.EstimatedTokenCount, overlay?.Version, hits, route.WarningMessage, hydrated.SmartAgentName);
         }
 
         private async Task<string> DispatchSkillBodyAsync(
@@ -194,7 +195,7 @@ namespace MyDmc.Api.Services.Ai
                     return $"Extracted structured day-by-day corridor blocks from uploaded route guide using tenant config v{hydrated.ConfigVersionStamp}.{overlayNote}";
 
                 default:
-                    return $"Executed platform skill '{req.SkillKey}' for tenant #{tenantId} with {hits.Count} grounded KB snippets.{overlayNote}";
+                    return $"[{hydrated.SmartAgentName}] Executed platform skill '{req.SkillKey}' for tenant #{tenantId} with {hits.Count} grounded KB snippets.{overlayNote}";
             }
         }
 

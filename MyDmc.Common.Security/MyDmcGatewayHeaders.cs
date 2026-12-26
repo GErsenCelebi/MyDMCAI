@@ -16,7 +16,7 @@ namespace MyDmc.Common.Security
         public const string GatewayProxy = "X-Gateway-Proxy";
         public const string AuthToken = "X-Auth-Token";
 
-        public const string AuthCookieName = "uno_token";
+        public const string AuthCookieName = "mydmc_token";
         public const string DefaultTenantId = "UNO-CENTRAL-01";
         public const string DefaultClusterSecret = "UnoGatewayClusterSecret_2026_CentralEurope!";
         public const string DefaultSigningSecret = "UnoERP_Secret_Key_Secure_2026_CentralEurope_DMC!#$9071993";

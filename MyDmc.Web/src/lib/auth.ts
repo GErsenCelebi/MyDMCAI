@@ -5,6 +5,8 @@ export interface UserSession {
   guideId?: number | null;
   tenantId?: number;
   tenantSlug?: string;
+  smartAgentName?: string;
+  isPlatformLogin?: boolean;
   token?: string | null;
   loginTime: string;
 }
@@ -91,6 +93,30 @@ export function canDeleteTours(role?: string): boolean {
 
 export const SELECTED_TENANT_SLUG_KEY = 'mydmc_selected_tenant_slug';
 
+export function isLoginPath(pathname?: string | null): boolean {
+  if (!pathname) return false;
+  const clean = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/login' || clean === '/platform/login') return true;
+  return /^\/[a-zA-Z0-9\-_]+\/login$/.test(clean);
+}
+
+export function extractLoginSlug(pathname?: string | null): { mode: 'platform' | 'tenant' | 'legacy'; slug: string | null } {
+  if (!pathname) return { mode: 'legacy', slug: null };
+  const clean = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/platform/login') return { mode: 'platform', slug: null };
+  if (clean === '/login') return { mode: 'legacy', slug: null };
+  const match = clean.match(/^\/([a-zA-Z0-9\-_]+)\/login$/);
+  if (match && match[1]) return { mode: 'tenant', slug: match[1].toLowerCase() };
+  return { mode: 'legacy', slug: null };
+}
+
+export function getLoginRedirectUrl(fallbackSlug?: string | null, isPlatform?: boolean): string {
+  if (isPlatform) return '/platform/login';
+  const slug = (fallbackSlug || getSelectedTenantSlug() || '').trim().toLowerCase();
+  if (slug && slug !== 'platform') return `/${slug}/login`;
+  return '/platform/login';
+}
+
 export function getSelectedTenantSlug(): string | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -137,13 +163,18 @@ export function getAuthHeaders(): Record<string, string> {
   return headers;
 }
 
-const AUTH_KEY = 'uno_erp_user_session';
+export const AUTH_KEY = 'mydmc_user_session';
 
 import { getApiUrl } from '@/lib/apiConfig';
 
-export async function authenticateUserAsync(emailInput: string, passwordInput: string, tenantSlug?: string): Promise<{ success: boolean; user?: UserSession; error?: string }> {
+export async function authenticateUserAsync(
+  emailInput: string,
+  passwordInput: string,
+  tenantSlug?: string,
+  isPlatformLogin?: boolean
+): Promise<{ success: boolean; user?: UserSession; error?: string }> {
   try {
-    const resolvedSlug = (tenantSlug || getSelectedTenantSlug() || '').trim().toLowerCase();
+    const resolvedSlug = isPlatformLogin ? '' : (tenantSlug || '').trim().toLowerCase();
     const reqHeaders: Record<string, string> = { 'Content-Type': 'application/json' };
     if (resolvedSlug) {
       reqHeaders['X-Tenant-Slug'] = resolvedSlug;
@@ -151,7 +182,12 @@ export async function authenticateUserAsync(emailInput: string, passwordInput: s
     const res = await fetch(`${getApiUrl()}/auth/login`, {
       method: 'POST',
       headers: reqHeaders,
-      body: JSON.stringify({ email: emailInput, password: passwordInput })
+      body: JSON.stringify({
+        email: emailInput,
+        password: passwordInput,
+        tenantSlug: resolvedSlug || undefined,
+        isPlatformLogin: Boolean(isPlatformLogin)
+      })
     });
     if (res.ok) {
       const data = await res.json();
@@ -166,22 +202,24 @@ export async function authenticateUserAsync(emailInput: string, passwordInput: s
           guideId: data.user.guideId || null,
           tenantId: data.user.tenantId || 1,
           tenantSlug: sessionSlug,
+          smartAgentName: data.user.smartAgentName || undefined,
+          isPlatformLogin: Boolean(data.user.isPlatformLogin ?? isPlatformLogin),
           token: token,
           loginTime: data.user.loginTime || new Date().toISOString()
         };
         if (typeof window !== 'undefined') {
           localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-          if (sessionSlug) {
+          if (!isPlatformLogin && sessionSlug) {
             setSelectedTenantSlug(sessionSlug);
           }
-          document.cookie = `uno_session=1; path=/; max-age=2592000; SameSite=Lax`;
+          document.cookie = `mydmc_session=1; path=/; max-age=2592000; SameSite=Lax`;
           if (token) {
-            document.cookie = `uno_token=${token}; path=/; max-age=2592000; SameSite=Lax`;
+            document.cookie = `mydmc_token=${token}; path=/; max-age=2592000; SameSite=Lax`;
           }
         }
         return { success: true, user: session };
       }
-    } else if (res.status === 401 || res.status === 400) {
+    } else if (res.status === 401 || res.status === 400 || res.status === 403 || res.status === 404) {
       const errData = await res.json().catch(() => null);
       return {
         success: false,
@@ -192,7 +230,13 @@ export async function authenticateUserAsync(emailInput: string, passwordInput: s
     console.warn('Backend DB auth offline, falling back to local user store:', err);
   }
 
-  // Fallback to local store
+  // Only allow offline fallback for legacy login without explicit tenant/platform lock
+  if (isPlatformLogin || tenantSlug) {
+    return {
+      success: false,
+      error: 'Authentication server is unreachable. Please try again.'
+    };
+  }
   return authenticateUser(emailInput, passwordInput);
 }
 
@@ -225,9 +269,9 @@ export function authenticateUser(emailInput: string, passwordInput: string): { s
 
   if (typeof window !== 'undefined') {
     localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-    document.cookie = `uno_session=1; path=/; max-age=2592000; SameSite=Lax`;
+    document.cookie = `mydmc_session=1; path=/; max-age=2592000; SameSite=Lax`;
     if (fallbackToken) {
-      document.cookie = `uno_token=${fallbackToken}; path=/; max-age=2592000; SameSite=Lax`;
+      document.cookie = `mydmc_token=${fallbackToken}; path=/; max-age=2592000; SameSite=Lax`;
     }
   }
 
@@ -248,13 +292,13 @@ export function getCurrentUser(): UserSession | null {
         localStorage.setItem(AUTH_KEY, JSON.stringify(parsed));
       } else {
         localStorage.removeItem(AUTH_KEY);
-        document.cookie = `uno_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-        document.cookie = `uno_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        document.cookie = `mydmc_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        document.cookie = `mydmc_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
         return null;
       }
     }
-    if (typeof document !== 'undefined' && !document.cookie.includes('uno_token=')) {
-      document.cookie = `uno_token=${parsed.token}; path=/; max-age=2592000; SameSite=Lax`;
+    if (typeof document !== 'undefined' && !document.cookie.includes('mydmc_token=')) {
+      document.cookie = `mydmc_token=${parsed.token}; path=/; max-age=2592000; SameSite=Lax`;
     }
     return parsed;
   } catch {
@@ -265,8 +309,8 @@ export function getCurrentUser(): UserSession | null {
 export function logoutUser(): void {
   if (typeof window !== 'undefined') {
     localStorage.removeItem(AUTH_KEY);
-    document.cookie = `uno_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-    document.cookie = `uno_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    document.cookie = `mydmc_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    document.cookie = `mydmc_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
   }
 }
 

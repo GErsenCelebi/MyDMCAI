@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "dev": "next dev -p 8000",
+    "dev": "next dev -p 8100",
     "build": "next build --webpack",
     "postbuild": "powershell -Command \"Copy-Item -Path 'out\\*' -Destination '../MyDmc.Api/wwwroot' -Recurse -Force -ErrorAction SilentlyContinue; Write-Host 'Successfully synced out to MyDmc.Api/wwwroot'\"",
-    "start": "next start -p 8000",
+    "start": "next start -p 8100",
     "lint": "next lint"
   },
   "keywords": [],

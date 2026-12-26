@@ -28,7 +28,7 @@ namespace MyDmc.Api.Controllers
             var filePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "templates", "UNO_Dynamic_Import_Template.xlsx");
             if (!System.IO.File.Exists(filePath))
             {
-                filePath = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "Uno_CRM", "public", "templates", "UNO_Dynamic_Import_Template.xlsx");
+                filePath = Path.Combine(Directory.GetCurrentDirectory(), "..", "MyDmc.Web", "public", "templates", "UNO_Dynamic_Import_Template.xlsx");
             }
             if (System.IO.File.Exists(filePath))
             {
@@ -228,8 +228,8 @@ namespace MyDmc.Api.Controllers
         [HttpPost("generate-publish-templates")]
         public IActionResult GeneratePublishTemplates()
         {
-            var outputDir = @"C:\Ersen\Projects_2025\Uno_ERP\Publish\260829\importfiles";
-            var publicDir = Path.Combine(Directory.GetCurrentDirectory(), "..", "..", "Uno_CRM", "public", "templates");
+            var outputDir = Path.Combine(Directory.GetCurrentDirectory(), "App_Data", "importfiles");
+            var publicDir = Path.Combine(Directory.GetCurrentDirectory(), "..", "MyDmc.Web", "public", "templates");
             var wwwrootDir = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "templates");
 
             foreach (var dir in new[] { outputDir, publicDir, wwwrootDir })

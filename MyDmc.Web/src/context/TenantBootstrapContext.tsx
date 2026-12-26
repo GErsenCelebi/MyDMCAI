@@ -7,12 +7,28 @@ import { getSelectedTenantSlug } from '@/lib/auth';
 export interface TenantBrandingConfig {
   appTitle: string;
   brandName: string;
+  smartAgentName: string;
   subtitle: string;
   logoUrl: string;
   primaryColor: string;
   accentColor: string;
   sidebarBg: string;
   isUnoClassic: boolean;
+}
+
+const TRAILING_SUFFIX_RE = /(?:[\s,\-·]+)(?:dmc|czechia|travel|tours|tour|international|group|s\.r\.o\.?|ltd\.?|llc|inc\.?|gmbh|co\.?|corp\.?)$/i;
+
+export function deriveSmartAgentName(displayName?: string | null): string {
+  const raw = (displayName || '').trim();
+  if (!raw) return 'Workspace Smart Agent';
+  let cleaned = raw.replace(/[\s,\-·]+$/, '');
+  for (let i = 0; i < 6; i++) {
+    const next = cleaned.replace(TRAILING_SUFFIX_RE, '').replace(/[\s,\-·]+$/, '');
+    if (next === cleaned) break;
+    cleaned = next;
+  }
+  cleaned = cleaned.replace(/[\s,\-·.]+$/, '');
+  return `${cleaned || raw} Smart Agent`;
 }
 
 export interface TenantNavItem {
@@ -65,9 +81,10 @@ export const MYDMC_PLATFORM_FALLBACK: TenantBootstrapConfig = {
   defaultLocale: 'en',
   presetVersion: 1,
   branding: {
-    appTitle: 'MyDMC.ai',
-    brandName: 'MyDMC.ai',
-    subtitle: 'AI-Powered Destination Management Platform',
+    appTitle: 'Workspace',
+    brandName: 'Workspace',
+    smartAgentName: 'Workspace Smart Agent',
+    subtitle: 'Destination Management Platform',
     logoUrl: '/mydmc-logo.svg',
     primaryColor: '#2563eb',
     accentColor: '#0ea5e9',
@@ -100,9 +117,7 @@ function applyTenantThemeTokens(config: TenantBootstrapConfig) {
   root.dataset.tenantSlug = config.slug || '';
   root.dataset.tenantId = String(config.tenantId || 1);
 
-  document.title = b.appTitle || (config.displayName && config.displayName !== 'MyDMC.ai'
-    ? `${config.displayName} — MyDMC.ai`
-    : 'MyDMC.ai');
+  document.title = b.appTitle || b.brandName || config.displayName || 'Workspace';
 }
 
 export function TenantBootstrapProvider({ children }: { children: ReactNode }) {
@@ -128,15 +143,17 @@ export function TenantBootstrapProvider({ children }: { children: ReactNode }) {
       const data = await res.json();
       const brandingRaw = data.branding || {};
       const isUnoClassic = Boolean(data.isUnoClassic ?? data.isPrimaryDefault ?? false);
-      const displayName = data.displayName || 'MyDMC.ai';
+      const displayName = data.displayName || 'Workspace';
+      const smartAgentName = brandingRaw.smartAgentName || deriveSmartAgentName(brandingRaw.brandName || displayName);
       const merged: TenantBootstrapConfig = {
         ...MYDMC_PLATFORM_FALLBACK,
         ...data,
         displayName,
         isUnoClassic,
         branding: {
-          appTitle: brandingRaw.appTitle || `${displayName} — MyDMC.ai`,
+          appTitle: brandingRaw.appTitle || displayName,
           brandName: brandingRaw.brandName || displayName,
+          smartAgentName,
           subtitle: brandingRaw.subtitle || MYDMC_PLATFORM_FALLBACK.branding.subtitle,
           logoUrl: brandingRaw.logoUrl || '/mydmc-logo.svg',
           primaryColor: brandingRaw.primaryColor || '#2563eb',

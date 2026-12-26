@@ -109,7 +109,7 @@ export default function ProjectsPage() {
       }
     } catch (err) {
       console.warn('Backend API currently unreachable:', err);
-      setFetchError("Unable to reach Uno API backend on http://localhost:8001. Please ensure Uno_API is running.");
+      setFetchError(`Unable to reach MyDmc API backend (${getApiUrl()}). Please ensure MyDmc.Api is running.`);
       setStatuses(DEFAULT_PROJECT_STATUSES);
     } finally {
       setLoading(false);

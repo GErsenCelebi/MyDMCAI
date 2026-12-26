@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8001';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8101';
 
 test.describe('Sprint M1 (#32): UNO Production Invisible-Cutover Golden-Snapshot Parity', () => {
   test('Health & golden API endpoints return Day-1 UNO Tenant #001 parity payloads', async ({ request }) => {
@@ -42,13 +42,13 @@ test.describe('Sprint M1 (#32): UNO Production Invisible-Cutover Golden-Snapshot
     expect(flagsResp.allItems.some((f: any) => f.key === 'Accounting.PohodaXmlAdapter' && f.isEnabled === true)).toBe(true);
   });
 
-  test('User logs in with tenant instance selector and sees MyDMC.ai branding + preserved data', async ({ page }) => {
-    await page.goto(`${BASE_URL}/login`);
-    await expect(page.getByText('Sign In to MyDMC.ai')).toBeVisible();
-    await expect(page).toHaveTitle(/MyDMC\.ai/i);
+  test('User logs in via /uno-dmc/login and sees Logo-Only Top-Right Header + preserved data', async ({ page }) => {
+    await page.goto(`${BASE_URL}/uno-dmc/login`);
+    await expect(page.getByTestId('tenant-login-page')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('UNO ERP');
+    await expect(page.locator('body')).not.toContainText('MyDMC.ai');
     await expect(page.locator('body')).not.toContainText('evren@uno-dmc.cz');
-    await expect(page.getByTestId('tenant-instance-select')).toBeVisible();
+    await expect(page.getByTestId('tenant-instance-select')).toHaveCount(0);
 
     await page.locator('input[type="text"]').first().fill('evren@uno-dmc.cz');
     await page.locator('input[type="password"]').fill('FenerliDerya@1907');
@@ -56,6 +56,7 @@ test.describe('Sprint M1 (#32): UNO Production Invisible-Cutover Golden-Snapshot
 
     await page.waitForURL('**/dashboard**', { timeout: 20_000 });
     await expect(page.locator('aside')).toBeVisible();
+    await expect(page.getByTestId('topbar-tenant-logo')).toBeVisible();
 
     // Familiar UNO navigation links preserved
     for (const navLabel of ['Dashboard', 'Projects', 'Tours', 'Master Data', 'User Accounts']) {

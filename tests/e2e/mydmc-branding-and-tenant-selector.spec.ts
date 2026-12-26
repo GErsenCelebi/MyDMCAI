@@ -4,7 +4,7 @@ import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
 
-const BASE_URL = process.env.BASE_URL || 'http://localhost:8011';
+const BASE_URL = process.env.BASE_URL || 'http://localhost:8101';
 const DB_NAME = process.env.MYDMC_DB || 'MyDmcDb';
 function runSql(sql: string) {
   const f = path.join(os.tmpdir(), `mydmc_brand_${Date.now()}.sql`);
@@ -67,20 +67,12 @@ END;`);
     expect(served.ok()).toBeTruthy();
     expect(await served.text()).toContain(`ALPINE_LOGO_${slug}`);
 
-    // Visit /login — zero UNO ERP text, Tenant Instance selector lists both tenants
-    await page.goto(`${BASE_URL}/login`);
-    await expect(page.getByText('Sign In to MyDMC.ai')).toBeVisible();
+    // Visit /{slug}/login — unique white-label login with Tenant #2's own SVG logo and zero platform text
+    await page.goto(`${BASE_URL}/${slug}/login`);
+    await expect(page.getByTestId('tenant-login-page')).toBeVisible();
     await expect(page.locator('body')).not.toContainText('UNO ERP');
-    await expect(page.locator('body')).not.toContainText('evren@uno-dmc.cz');
-    await expect(page.locator('body')).not.toContainText('DMC & Group Tours');
-
-    const selector = page.getByTestId('tenant-instance-select');
-    await expect(selector).toBeVisible();
-    await expect(selector).toContainText('Uno DMC Czechia');
-    await expect(selector).toContainText('Alpine DMC Tours');
-
-    // Select Tenant #2 and log in cleanly via UI
-    await selector.selectOption(slug);
+    await expect(page.locator('body')).not.toContainText('MyDMC.ai');
+    await expect(page.getByTestId('tenant-instance-select')).toHaveCount(0);
     await expect(page.getByTestId('login-tenant-logo')).toHaveAttribute('src', new RegExp(`/api/tenant/logo/${slug}`));
 
     await page.locator('input[type="text"]').first().fill(email);
@@ -88,9 +80,9 @@ END;`);
     await page.locator('button[type="submit"]').click();
     await page.waitForURL('**/dashboard**', { timeout: 20_000 });
 
-    // Sidebar displays MyDMC.ai + Tenant #2's own workspace label and logo
-    await expect(page.locator('aside').getByText('MyDMC.ai').first()).toBeVisible();
-    await expect(page.locator('aside').getByText('Alpine DMC Tours').first()).toBeVisible();
-    await expect(page.getByTestId('sidebar-tenant-logo')).toHaveAttribute('src', new RegExp(`/api/tenant/logo/${slug}`));
+    // Top-right header displays ONLY Tenant #2's logo (zero MyDMC.ai or company text)
+    await expect(page.getByTestId('topbar-tenant-logo')).toHaveAttribute('src', new RegExp(`/api/tenant/logo/${slug}`));
+    await expect(page.getByTestId('workspace-topbar')).not.toContainText(/MyDMC\.ai/i);
+    await expect(page.locator('aside')).not.toContainText(/MyDMC\.ai/i);
   });
 });

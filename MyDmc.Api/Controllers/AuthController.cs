@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
+using MyDmc.Api.Services.Platform;
 using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Controllers
@@ -52,31 +53,121 @@ namespace MyDmc.Api.Controllers
             var cleanEmail = request.Email.Trim().ToLower();
             var cleanPass = request.Password.Trim();
 
-            var candidates = await _context.Users.ToListAsync();
-            var matched = candidates.FirstOrDefault(u =>
-                (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
-                u.Password == cleanPass);
+            User? matched;
+            int activeTenantId;
+            string activeTenantSlug;
+            string smartAgentName;
+            bool isPlatformLogin = request.IsPlatformLogin;
 
-            if (matched != null && !matched.IsActive)
+            if (isPlatformLogin)
             {
-                return Unauthorized(new LoginResponse
-                {
-                    Success = false,
-                    Error = "Your account has been deactivated. Contact an administrator."
-                });
-            }
+                using var bypass = _tenantContext.BeginSuperAdminBypassScope("platform-login");
+                var allUsers = await _context.Users.IgnoreQueryFilters().AsNoTracking().ToListAsync();
+                matched = allUsers.FirstOrDefault(u =>
+                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    u.Password == cleanPass &&
+                    string.Equals(u.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase));
 
-            if (matched == null)
+                if (matched == null)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Invalid platform SuperAdmin credentials."
+                    });
+                }
+                if (!matched.IsActive)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Your account has been deactivated. Contact an administrator."
+                    });
+                }
+
+                var homeTenant = await _context.PlatformTenants.AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.Id == matched.TenantId)
+                    ?? await _context.PlatformTenants.AsNoTracking().OrderByDescending(t => t.IsPrimaryDefault).ThenBy(t => t.Id).FirstOrDefaultAsync();
+
+                activeTenantId = homeTenant?.Id ?? matched.TenantId;
+                activeTenantSlug = homeTenant?.Slug ?? "platform";
+                smartAgentName = TenantLogoService.ExtractSmartAgentName(homeTenant?.BrandingJson, homeTenant?.DisplayName ?? "Platform");
+            }
+            else if (!string.IsNullOrWhiteSpace(request.TenantSlug))
             {
-                return Unauthorized(new LoginResponse
-                {
-                    Success = false,
-                    Error = "Invalid username or password. Please check your credentials."
-                });
-            }
+                var requestedSlug = request.TenantSlug.Trim().ToLowerInvariant();
+                using var bypass = _tenantContext.BeginSuperAdminBypassScope("tenant-locked-login");
+                var targetTenant = await _context.PlatformTenants.AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.Slug.ToLower() == requestedSlug && t.Status != "Archived");
 
-            var activeTenantId = _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
-            var activeTenantSlug = string.IsNullOrWhiteSpace(_tenantContext.TenantSlug) ? "uno-dmc" : _tenantContext.TenantSlug;
+                if (targetTenant == null)
+                {
+                    return NotFound(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Organization workspace not found."
+                    });
+                }
+
+                var tenantUsers = await _context.Users.IgnoreQueryFilters().AsNoTracking()
+                    .Where(u => u.TenantId == targetTenant.Id)
+                    .ToListAsync();
+                matched = tenantUsers.FirstOrDefault(u =>
+                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    u.Password == cleanPass);
+
+                if (matched != null && !matched.IsActive)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Your account has been deactivated. Contact an administrator."
+                    });
+                }
+
+                if (matched == null)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Invalid credentials for this organization workspace."
+                    });
+                }
+
+                activeTenantId = targetTenant.Id;
+                activeTenantSlug = targetTenant.Slug;
+                smartAgentName = TenantLogoService.ExtractSmartAgentName(targetTenant.BrandingJson, targetTenant.DisplayName);
+            }
+            else
+            {
+                var candidates = await _context.Users.ToListAsync();
+                matched = candidates.FirstOrDefault(u =>
+                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    u.Password == cleanPass);
+
+                if (matched != null && !matched.IsActive)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Your account has been deactivated. Contact an administrator."
+                    });
+                }
+
+                if (matched == null)
+                {
+                    return Unauthorized(new LoginResponse
+                    {
+                        Success = false,
+                        Error = "Invalid username or password. Please check your credentials."
+                    });
+                }
+
+                activeTenantId = _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
+                activeTenantSlug = string.IsNullOrWhiteSpace(_tenantContext.TenantSlug) ? "uno-dmc" : _tenantContext.TenantSlug;
+                var tenantRow = await _context.PlatformTenants.AsNoTracking().FirstOrDefaultAsync(t => t.Id == activeTenantId);
+                smartAgentName = TenantLogoService.ExtractSmartAgentName(tenantRow?.BrandingJson, tenantRow?.DisplayName ?? _tenantContext.DisplayName);
+            }
 
             var token = _tokenService.GenerateToken(
                 matched.Id,
@@ -99,6 +190,8 @@ namespace MyDmc.Api.Controllers
                     GuideId = matched.GuideId,
                     TenantId = activeTenantId,
                     TenantSlug = activeTenantSlug,
+                    SmartAgentName = smartAgentName,
+                    IsPlatformLogin = isPlatformLogin,
                     Token = token,
                     LoginTime = DateTime.UtcNow.ToString("o")
                 }

@@ -37,6 +37,7 @@ builder.Services.AddScoped<MyDmc.Api.Data.Interceptors.TenantSessionContextConne
 builder.Services.AddScoped<MyDmc.Api.Data.Tenancy.ITenantDapperGuard, MyDmc.Api.Data.Tenancy.TenantDapperGuard>();
 builder.Services.AddScoped<MyDmc.Api.Services.Storage.ITenantStorageAdapter, MyDmc.Api.Services.Storage.TenantStorageAdapter>();
 builder.Services.AddScoped<MyDmc.Api.Services.Platform.ITenantConfigurationComposer, MyDmc.Api.Services.Platform.TenantConfigurationComposer>();
+builder.Services.AddScoped<MyDmc.Api.Services.Platform.ITenantLogoService, MyDmc.Api.Services.Platform.TenantLogoService>();
 builder.Services.AddScoped<MyDmc.Api.Services.Platform.ITenantOnboardingOrchestrator, MyDmc.Api.Services.Platform.TenantOnboardingOrchestrator>();
 builder.Services.AddScoped<MyDmc.Api.Services.Platform.ITenantCapabilityService, MyDmc.Api.Services.Platform.TenantCapabilityService>();
 builder.Services.AddScoped<MyDmc.Api.Services.Platform.ITenantBillingAndPortabilityService, MyDmc.Api.Services.Platform.TenantBillingAndPortabilityService>();
@@ -260,10 +261,10 @@ if (initializeDatabaseOnStartup)
             @"UPDATE ServiceCategories SET Name = 'Invoiced Fee' WHERE Id = 8; UPDATE ServiceCategories SET IsActive = 0 WHERE Id = 7;",
             @"IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'Users') CREATE TABLE [Users] ([Id] int IDENTITY(1,1) NOT NULL, [Email] nvarchar(255) NOT NULL, [Password] nvarchar(255) NOT NULL, [Name] nvarchar(255) NOT NULL, [Role] nvarchar(100) NOT NULL DEFAULT 'Administrator', [IsActive] bit NOT NULL DEFAULT 1, [CreatedAt] datetime2 NOT NULL DEFAULT GETUTCDATE(), CONSTRAINT [PK_Users] PRIMARY KEY ([Id]));",
             @"IF NOT EXISTS (SELECT * FROM Users WHERE Email = 'evren@uno-dmc.cz') INSERT INTO Users (Email, Password, Name, Role, IsActive, CreatedAt) VALUES ('evren@uno-dmc.cz', 'FenerliDerya@1907', 'Evren', 'Administrator', 1, GETUTCDATE());",
-            @"IF NOT EXISTS (SELECT * FROM Users WHERE Email = 'gersencelebi@gmail.com') INSERT INTO Users (Email, Password, Name, Role, IsActive, CreatedAt) VALUES ('gersencelebi@gmail.com', 'FenerliErsen@1907', 'G. Ersen Çelebi', 'Administrator', 1, GETUTCDATE());",
+            @"IF NOT EXISTS (SELECT * FROM Users WHERE Email = 'gersencelebi@gmail.com') INSERT INTO Users (Email, Password, Name, Role, IsActive, CreatedAt) VALUES ('gersencelebi@gmail.com', 'FenerliErsen@1907', 'G. Ersen Çelebi', 'SuperAdmin', 1, GETUTCDATE());",
             @"IF NOT EXISTS (SELECT * FROM Users WHERE Email = 'tuana@uno-dmc.cz') INSERT INTO Users (Email, Password, Name, Role, IsActive, CreatedAt) VALUES ('tuana@uno-dmc.cz', 'medCezir@1993', 'Tuana', 'TourAdmin', 1, GETUTCDATE());",
             @"IF NOT EXISTS (SELECT * FROM Users WHERE Email = 'deniz.evren@uno-dmc.cz') INSERT INTO Users (Email, Password, Name, Role, IsActive, CreatedAt) VALUES ('deniz.evren@uno-dmc.cz', 'FenerliDeniz@1907', 'Deniz Evren', 'Manager', 1, GETUTCDATE());",
-            @"UPDATE Users SET Role = 'Administrator' WHERE Email = 'gersencelebi@gmail.com'; UPDATE Users SET Role = 'TourAdmin' WHERE Email = 'tuana@uno-dmc.cz'; UPDATE Users SET Role = 'Manager' WHERE Email = 'deniz.evren@uno-dmc.cz';",
+            @"UPDATE Users SET Role = 'SuperAdmin' WHERE Email = 'gersencelebi@gmail.com'; UPDATE Users SET Role = 'TourAdmin' WHERE Email = 'tuana@uno-dmc.cz'; UPDATE Users SET Role = 'Manager' WHERE Email = 'deniz.evren@uno-dmc.cz';",
             @"IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'AuditLogs') CREATE TABLE [AuditLogs] ([Id] int IDENTITY(1,1) NOT NULL, [UserId] int NULL, [UserName] nvarchar(255) NOT NULL DEFAULT '', [UserEmail] nvarchar(255) NOT NULL DEFAULT '', [UserRole] nvarchar(100) NOT NULL DEFAULT '', [Action] nvarchar(50) NOT NULL DEFAULT '', [EntityName] nvarchar(100) NOT NULL DEFAULT '', [EntityId] nvarchar(100) NOT NULL DEFAULT '', [Summary] nvarchar(max) NOT NULL DEFAULT '', [OldValuesJson] nvarchar(max) NULL, [NewValuesJson] nvarchar(max) NULL, [Timestamp] datetime2 NOT NULL DEFAULT GETUTCDATE(), CONSTRAINT [PK_AuditLogs] PRIMARY KEY ([Id]));",
             @"IF NOT EXISTS (SELECT * FROM sys.tables WHERE name = 'RolePermissions') CREATE TABLE [RolePermissions] ([Id] int IDENTITY(1,1) NOT NULL, [RoleName] nvarchar(100) NOT NULL, [ScreenKey] nvarchar(100) NOT NULL, [CanView] bit NOT NULL DEFAULT 1, [CanEntry] bit NOT NULL DEFAULT 0, [CanUpdate] bit NOT NULL DEFAULT 0, [CanDelete] bit NOT NULL DEFAULT 0, CONSTRAINT [PK_RolePermissions] PRIMARY KEY ([Id]));",
             @"IF NOT EXISTS (SELECT * FROM RolePermissions WHERE ScreenKey = 'AI Knowledge Base') BEGIN INSERT INTO RolePermissions (RoleName, ScreenKey, CanView, CanEntry, CanUpdate, CanDelete) VALUES ('Administrator', 'AI Knowledge Base', 1, 1, 1, 1); INSERT INTO RolePermissions (RoleName, ScreenKey, CanView, CanEntry, CanUpdate, CanDelete) VALUES ('TourAdmin', 'AI Knowledge Base', 1, 1, 1, 0); INSERT INTO RolePermissions (RoleName, ScreenKey, CanView, CanEntry, CanUpdate, CanDelete) VALUES ('Manager', 'AI Knowledge Base', 1, 0, 0, 0); END",
@@ -1057,13 +1058,36 @@ if (initializeDatabaseOnStartup)
             var startupTenantCtx = dbScope.ServiceProvider.GetRequiredService<ITenantContext>();
             var cutoverLogger = dbScope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("TenantCutover");
             MyDmc.Api.Data.Bootstrap.UnoTenant001CutoverSeeder
-                .BackfillAndSeedAsync(db, startupTenantCtx, app.Environment.ContentRootPath, cutoverLogger)
+                .BackfillAndSeedAsync(db, startupTenantCtx, app.Environment.ContentRootPath, cutoverLogger, CancellationToken.None, app.Configuration)
                 .GetAwaiter()
                 .GetResult();
         }
         catch (Exception ex)
         {
             Console.WriteLine("Tenant #001 cutover seeder warning: " + ex.Message);
+        }
+
+        // Sprint M10 (#65): Idempotent canonical Demo DMC tenant seeder in its own DI scope (enabled in Development, disabled in Production)
+        var seedDemoOnStartup = app.Configuration.GetValue<bool?>("FeatureFlags:SeedDemoTenantOnStartup") ?? app.Environment.IsDevelopment();
+        if (seedDemoOnStartup)
+        {
+            try
+            {
+                using var demoScope = app.Services.CreateScope();
+                var demoDb = demoScope.ServiceProvider.GetRequiredService<MyDmcDbContext>();
+                var demoTenantCtx = demoScope.ServiceProvider.GetRequiredService<ITenantContext>();
+                var demoOnboarding = demoScope.ServiceProvider.GetRequiredService<MyDmc.Api.Services.Platform.ITenantOnboardingOrchestrator>();
+                var demoVectors = demoScope.ServiceProvider.GetRequiredService<MyDmc.Api.Services.Ai.ITenantVectorIndexService>();
+                var demoLogger = demoScope.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger("DemoTenantSeeder");
+                MyDmc.Api.Data.Bootstrap.DemoTenantSeeder
+                    .SeedCanonicalDemoTenantAsync(demoDb, demoTenantCtx, demoOnboarding, demoVectors, app.Environment.ContentRootPath, app.Configuration, demoLogger)
+                    .GetAwaiter()
+                    .GetResult();
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Demo DMC startup seeder warning: " + ex.Message);
+            }
         }
 
         // Seed Unified 18-Flag Catalog idempotently (12 Release29112026 flags default true + 6 Modernization flags)
@@ -1406,6 +1430,10 @@ var options = new RewriteOptions()
     .AddRewrite(@"^_next/data/(.*)/projects/([^/]+)/tours/([^/]+)\.txt$", "_next/data/$1/projects/1/tours/1.txt", skipRemainingRules: true)
     .AddRewrite(@"^_next/data/(.*)/projects/([^/]+)\.txt$", "_next/data/$1/projects/1.txt", skipRemainingRules: true)
     // Initial HTML page loads
+    .AddRewrite(@"^platform/login\.txt$", "login.txt", skipRemainingRules: true)
+    .AddRewrite(@"^platform/login/?$", "login.html", skipRemainingRules: true)
+    .AddRewrite(@"^(?!api(?:/|$)|_next(?:/|$)|platform(?:/|$)|login(?:/|$)|dashboard(?:/|$)|projects(?:/|$)|tours(?:/|$)|tour-calendar(?:/|$)|master-data(?:/|$)|finance(?:/|$)|bookings(?:/|$)|settings(?:/|$)|my-dashboard(?:/|$)|reports(?:/|$)|audit-logs(?:/|$)|guide(?:/|$)|favicon\.ico$|mydmc-logo\.svg$|logo\.png$)([a-zA-Z0-9\-_]+)/login\.txt$", "login.txt", skipRemainingRules: true)
+    .AddRewrite(@"^(?!api(?:/|$)|_next(?:/|$)|platform(?:/|$)|login(?:/|$)|dashboard(?:/|$)|projects(?:/|$)|tours(?:/|$)|tour-calendar(?:/|$)|master-data(?:/|$)|finance(?:/|$)|bookings(?:/|$)|settings(?:/|$)|my-dashboard(?:/|$)|reports(?:/|$)|audit-logs(?:/|$)|guide(?:/|$)|favicon\.ico$|mydmc-logo\.svg$|logo\.png$)([a-zA-Z0-9\-_]+)/login/?$", "login.html", skipRemainingRules: true)
     .AddRewrite(@"^login/?$", "login.html", skipRemainingRules: true)
     .AddRewrite(@"^dashboard/?$", "dashboard.html", skipRemainingRules: true)
     .AddRewrite(@"^dashboard/executive/?$", "dashboard/executive.html", skipRemainingRules: true)

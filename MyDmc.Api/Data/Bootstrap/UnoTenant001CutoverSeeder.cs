@@ -9,6 +9,7 @@ using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MyDmc.Api.Data.Tenancy;
 using MyDmc.Api.Models;
@@ -30,7 +31,8 @@ namespace MyDmc.Api.Data.Bootstrap
             ITenantContext tenantContext,
             string contentRootPath,
             ILogger logger,
-            CancellationToken ct = default)
+            CancellationToken ct = default,
+            IConfiguration? configuration = null)
         {
             using var bypass = tenantContext.BeginSuperAdminBypassScope("startup-cutover-seeder");
 
@@ -181,8 +183,8 @@ END", new object[] { brandingJson }, ct);
                 await db.SaveChangesAsync(ct);
             }
 
-            // 5. Sprint M2/M3: Seed SuperAdmin, Layer-3 strategy binding for Tenant #001, Plans & Global Capabilities
-            await SeedPlatformControlPlaneAndCapabilitiesAsync(db, tenant1.Id, ct);
+            // 5. Sprint M2/M3/M10: Seed SuperAdmin, promote platform operator, Layer-3 strategy binding for Tenant #001, Plans & Global Capabilities
+            await SeedPlatformControlPlaneAndCapabilitiesAsync(db, tenant1.Id, configuration, ct);
 
             logger.LogInformation("UnoTenant001CutoverSeeder complete: Tenant #{TenantId} ({Slug}) active with UnoClassicCompatibilityPreset v1.",
                 tenant1.Id, tenant1.Slug);
@@ -827,7 +829,7 @@ AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'[dbo].[{
             return "{\"appTitle\":\"Uno DMC — MyDMC.ai\",\"brandName\":\"Uno DMC\",\"subtitle\":\"Travel Operations & DMC Management\",\"logoUrl\":\"/logo.png\",\"primaryColor\":\"#2563eb\",\"accentColor\":\"#0ea5e9\",\"sidebarBg\":\"#0f172a\",\"isUnoClassic\":true}";
         }
 
-        private static async Task SeedPlatformControlPlaneAndCapabilitiesAsync(MyDmcDbContext db, int primaryTenantId, CancellationToken ct)
+        private static async Task SeedPlatformControlPlaneAndCapabilitiesAsync(MyDmcDbContext db, int primaryTenantId, IConfiguration? configuration, CancellationToken ct)
         {
             // Seed SuperAdmin user idempotently
             if (!await db.Users.AnyAsync(u => u.TenantId == primaryTenantId && u.Email.ToLower() == "superadmin@mydmc.ai", ct))
@@ -842,6 +844,19 @@ AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'[dbo].[{
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow
                 });
+            }
+
+            // Sprint M10: Promote operator account gersencelebi@gmail.com to SuperAdmin (password only updated from secret config if supplied)
+            var operatorUser = await db.Users.FirstOrDefaultAsync(
+                u => u.TenantId == primaryTenantId && u.Email.ToLower() == "gersencelebi@gmail.com", ct);
+            if (operatorUser != null)
+            {
+                operatorUser.Role = "SuperAdmin";
+                var configuredPass = configuration?["Platform:SuperAdminPassword"];
+                if (!string.IsNullOrWhiteSpace(configuredPass))
+                {
+                    operatorUser.Password = configuredPass.Trim();
+                }
             }
 
             // Seed Layer-3 Strategy Binding for Tenant #001

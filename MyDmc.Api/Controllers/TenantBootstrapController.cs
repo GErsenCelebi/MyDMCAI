@@ -3,13 +3,16 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Hosting;
 using MyDmc.Api.Data;
+using MyDmc.Api.Services.Platform;
 using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Controllers
@@ -46,6 +49,21 @@ namespace MyDmc.Api.Controllers
         [HttpGet("directory")]
         public async Task<IActionResult> GetDirectory(CancellationToken ct)
         {
+            var isDevOrTest = _env != null &&
+                (_env.IsDevelopment() || _env.EnvironmentName.Equals("Testing", StringComparison.OrdinalIgnoreCase));
+            var roleHeader = Request?.Headers["X-User-Role"].FirstOrDefault();
+            var isSuperAdmin = string.Equals(roleHeader, "SuperAdmin", StringComparison.OrdinalIgnoreCase)
+                || (User?.IsInRole("SuperAdmin") ?? false);
+
+            if (!isDevOrTest && !isSuperAdmin)
+            {
+                return StatusCode(403, new
+                {
+                    code = "DirectoryRestricted",
+                    error = "Tenant directory listing is restricted. Use your organization login URL /{slug}/login."
+                });
+            }
+
             var tenants = await _db.PlatformTenants
                 .AsNoTracking()
                 .Where(t => t.Status != "Archived")
@@ -54,7 +72,7 @@ namespace MyDmc.Api.Controllers
 
             var result = tenants.Select(t =>
             {
-                string logoUrl = "/mydmc-logo.svg";
+                string logoUrl = TenantLogoService.DefaultFallbackLogoUrl;
                 string primaryColor = "#2563eb";
                 if (!string.IsNullOrWhiteSpace(t.BrandingJson))
                 {
@@ -75,11 +93,45 @@ namespace MyDmc.Api.Controllers
                     displayName = t.DisplayName,
                     logoUrl,
                     primaryColor,
+                    smartAgentName = TenantLogoService.ExtractSmartAgentName(t.BrandingJson, t.DisplayName),
+                    loginUrl = $"/{t.Slug}/login",
                     isPrimaryDefault = t.IsPrimaryDefault
                 };
             }).ToList();
 
             return Ok(result);
+        }
+
+        [HttpGet("bootstrap/by-slug/{slug}")]
+        public async Task<IActionResult> GetBootstrapBySlug(string slug, CancellationToken ct)
+        {
+            var normalized = (slug ?? string.Empty).Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(normalized) || !SafeSlugRegex.IsMatch(normalized))
+                return NotFound(new { code = "OrganizationNotFound", error = "Organization workspace not found." });
+
+            var tenant = await _db.PlatformTenants
+                .AsNoTracking()
+                .FirstOrDefaultAsync(t => t.Slug.ToLower() == normalized && t.Status != "Archived", ct);
+
+            if (tenant == null)
+                return NotFound(new { code = "OrganizationNotFound", error = "Organization workspace not found." });
+
+            var branding = NormalizeBrandingJson(tenant.BrandingJson, tenant.DisplayName, tenant.IsPrimaryDefault);
+
+            return Ok(new
+            {
+                tenantId = tenant.Id,
+                slug = tenant.Slug,
+                displayName = tenant.DisplayName,
+                legalName = tenant.LegalName,
+                status = tenant.Status,
+                isSuspended = string.Equals(tenant.Status, "Suspended", StringComparison.OrdinalIgnoreCase),
+                defaultCurrency = tenant.DefaultCurrency,
+                defaultTimezone = tenant.DefaultTimezone,
+                defaultLocale = tenant.DefaultLocale,
+                loginUrl = $"/{tenant.Slug}/login",
+                branding
+            });
         }
 
         [HttpGet("logo/{slug}")]
@@ -208,17 +260,15 @@ namespace MyDmc.Api.Controllers
                 catch { }
             }
 
-            branding ??= new
+            branding ??= NormalizeBrandingJson(
+                null,
+                tenant?.DisplayName ?? _tenantContext.DisplayName ?? "MyDMC.ai",
+                isUnoClassic);
+
+            if (tenant != null && !string.IsNullOrWhiteSpace(tenant.BrandingJson))
             {
-                appTitle = $"{tenant?.DisplayName ?? _tenantContext.DisplayName ?? "MyDMC.ai"} — MyDMC.ai",
-                brandName = tenant?.DisplayName ?? _tenantContext.DisplayName ?? "MyDMC.ai",
-                subtitle = "Travel Operations & DMC Management",
-                logoUrl = "/mydmc-logo.svg",
-                primaryColor = "#2563eb",
-                accentColor = "#0ea5e9",
-                sidebarBg = "#0f172a",
-                isUnoClassic
-            };
+                branding = NormalizeBrandingJson(tenant.BrandingJson, tenant.DisplayName, isUnoClassic);
+            }
 
             var effectiveCapabilities = _capabilities != null
                 ? await _capabilities.GetEffectiveCapabilitiesAsync(tenantId, null, ct)
@@ -249,6 +299,42 @@ namespace MyDmc.Api.Controllers
                 effectiveCapabilities,
                 quotas
             });
+        }
+
+        private static JsonElement NormalizeBrandingJson(string? rawJson, string displayName, bool isUnoClassic)
+        {
+            JsonObject obj;
+            try
+            {
+                obj = !string.IsNullOrWhiteSpace(rawJson)
+                    ? JsonNode.Parse(rawJson)?.AsObject() ?? new JsonObject()
+                    : new JsonObject();
+            }
+            catch
+            {
+                obj = new JsonObject();
+            }
+
+            var safeName = string.IsNullOrWhiteSpace(displayName) ? "Workspace" : displayName.Trim();
+            if (!obj.ContainsKey("brandName") || string.IsNullOrWhiteSpace(obj["brandName"]?.ToString()))
+                obj["brandName"] = safeName;
+            if (!obj.ContainsKey("appTitle") || string.IsNullOrWhiteSpace(obj["appTitle"]?.ToString()))
+                obj["appTitle"] = safeName;
+            if (!obj.ContainsKey("subtitle") || string.IsNullOrWhiteSpace(obj["subtitle"]?.ToString()))
+                obj["subtitle"] = "Travel Operations & DMC Management";
+            if (!obj.ContainsKey("logoUrl") || string.IsNullOrWhiteSpace(obj["logoUrl"]?.ToString()))
+                obj["logoUrl"] = TenantLogoService.DefaultFallbackLogoUrl;
+            if (!obj.ContainsKey("primaryColor") || string.IsNullOrWhiteSpace(obj["primaryColor"]?.ToString()))
+                obj["primaryColor"] = "#2563eb";
+            if (!obj.ContainsKey("accentColor") || string.IsNullOrWhiteSpace(obj["accentColor"]?.ToString()))
+                obj["accentColor"] = "#0ea5e9";
+            if (!obj.ContainsKey("sidebarBg") || string.IsNullOrWhiteSpace(obj["sidebarBg"]?.ToString()))
+                obj["sidebarBg"] = "#0f172a";
+            if (!obj.ContainsKey("smartAgentName") || string.IsNullOrWhiteSpace(obj["smartAgentName"]?.ToString()))
+                obj["smartAgentName"] = TenantLogoService.DeriveDefaultSmartAgentName(safeName);
+            obj["isUnoClassic"] = isUnoClassic;
+
+            return JsonSerializer.Deserialize<JsonElement>(obj.ToJsonString());
         }
     }
 }

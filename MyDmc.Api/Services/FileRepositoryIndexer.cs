@@ -51,13 +51,12 @@ namespace MyDmc.Api.Services
 
             var candidatePaths = new[]
             {
-                @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals\Tours",
-                @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals\Projects",
-                @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals\Metadata",
-                @"C:\Ersen\Projects_2025\Uno_ERP\UserManuals",
+                Path.Combine(currentDir, "..", "UserManuals", "Tours"),
+                Path.Combine(currentDir, "..", "UserManuals", "Projects"),
+                Path.Combine(currentDir, "..", "UserManuals", "Metadata"),
+                Path.Combine(currentDir, "..", "UserManuals"),
                 Path.Combine(currentDir, "wwwroot", "KB"),
                 Path.Combine(baseDir, "wwwroot", "KB"),
-                Path.Combine(currentDir, "..", "UserManuals"),
                 Path.Combine(currentDir, "UserManuals")
             };
 
