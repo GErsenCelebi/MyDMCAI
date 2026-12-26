@@ -1,0 +1,186 @@
+{
+  "target": "https://uno-dmc.cz",
+  "executed_at": "2026-11-29T16:51:42.218349",
+  "metrics": {
+    "total": 29,
+    "passed": 29,
+    "failed": 0,
+    "failures": []
+  },
+  "evidence": [
+    {
+      "filename": "00a_dashboard_overview.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\00a_dashboard_overview.png",
+      "description": "Dashboard Overview Screen",
+      "captured_at": "2026-11-29 16:50:44"
+    },
+    {
+      "filename": "00b_executive_kpi_cockpit.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\00b_executive_kpi_cockpit.png",
+      "description": "Executive KPI Cockpit (Target vs Actual)",
+      "captured_at": "2026-11-29 16:50:49"
+    },
+    {
+      "filename": "01_projects_board.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\01_projects_board.png",
+      "description": "Projects Kanban Board with Status Columns",
+      "captured_at": "2026-11-29 16:50:51"
+    },
+    {
+      "filename": "01a_project_overview.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\01a_project_overview.png",
+      "description": "Project Overview Screen",
+      "captured_at": "2026-11-29 16:50:53"
+    },
+    {
+      "filename": "01b_project_tours_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\01b_project_tours_tab.png",
+      "description": "Project Tours Kanban Tab",
+      "captured_at": "2026-11-29 16:50:54"
+    },
+    {
+      "filename": "01c_project_dashboard_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\01c_project_dashboard_tab.png",
+      "description": "Project Dashboard Tab",
+      "captured_at": "2026-11-29 16:50:56"
+    },
+    {
+      "filename": "01d_project_finance_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\01d_project_finance_tab.png",
+      "description": "Project Finance Tab",
+      "captured_at": "2026-11-29 16:50:58"
+    },
+    {
+      "filename": "02_tours_board_lanes.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02_tours_board_lanes.png",
+      "description": "Tours Board with Multiple Status Lanes",
+      "captured_at": "2026-11-29 16:51:00"
+    },
+    {
+      "filename": "02a_tour_info_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02a_tour_info_tab.png",
+      "description": "Tour Info Tab",
+      "captured_at": "2026-11-29 16:51:04"
+    },
+    {
+      "filename": "02b_tour_calendar_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02b_tour_calendar_tab.png",
+      "description": "Tour Itinerary Calendar Tab",
+      "captured_at": "2026-11-29 16:51:06"
+    },
+    {
+      "filename": "02c_tour_services_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02c_tour_services_tab.png",
+      "description": "Tour Services Tab",
+      "captured_at": "2026-11-29 16:51:07"
+    },
+    {
+      "filename": "02d_tour_bookings_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02d_tour_bookings_tab.png",
+      "description": "Tour Bookings Tab",
+      "captured_at": "2026-11-29 16:51:09"
+    },
+    {
+      "filename": "02e_tour_guide_excursion_sales_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02e_tour_guide_excursion_sales_tab.png",
+      "description": "Tour Guide Excursion Sales Tab",
+      "captured_at": "2026-11-29 16:51:10"
+    },
+    {
+      "filename": "02f_tour_invoice_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\02f_tour_invoice_tab.png",
+      "description": "Tour Invoice Tab",
+      "captured_at": "2026-11-29 16:51:12"
+    },
+    {
+      "filename": "03_tour_calendar.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\03_tour_calendar.png",
+      "description": "Tour Calendar View",
+      "captured_at": "2026-11-29 16:51:14"
+    },
+    {
+      "filename": "03a_calendar_tour_info.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\03a_calendar_tour_info.png",
+      "description": "Tour Info Reached From Calendar Event",
+      "captured_at": "2026-11-29 16:51:17"
+    },
+    {
+      "filename": "04a_master_project_statuses.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04a_master_project_statuses.png",
+      "description": "Project Statuses Table & Search",
+      "captured_at": "2026-11-29 16:51:21"
+    },
+    {
+      "filename": "04b_master_clients.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04b_master_clients.png",
+      "description": "Clients Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:23"
+    },
+    {
+      "filename": "04c_master_excel_import.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04c_master_excel_import.png",
+      "description": "Excel Import Dropzones & SOP",
+      "captured_at": "2026-11-29 16:51:24"
+    },
+    {
+      "filename": "04d_master_hotels.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04d_master_hotels.png",
+      "description": "Hotels Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:26"
+    },
+    {
+      "filename": "04e_master_guides.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04e_master_guides.png",
+      "description": "Guides Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:28"
+    },
+    {
+      "filename": "04f_master_transports.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04f_master_transports.png",
+      "description": "Transport Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:29"
+    },
+    {
+      "filename": "04g_master_drivers.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04g_master_drivers.png",
+      "description": "Drivers Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:31"
+    },
+    {
+      "filename": "04h_master_vendors.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04h_master_vendors.png",
+      "description": "Vendors Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:33"
+    },
+    {
+      "filename": "04i_master_excursions.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04i_master_excursions.png",
+      "description": "Excursions Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:35"
+    },
+    {
+      "filename": "04j_master_tour_statuses.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04j_master_tour_statuses.png",
+      "description": "Tour Statuses Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:36"
+    },
+    {
+      "filename": "04k_master_service_categories.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\04k_master_service_categories.png",
+      "description": "Service Categories Master Data Table & Search",
+      "captured_at": "2026-11-29 16:51:38"
+    },
+    {
+      "filename": "05_ai_knowledge_sops.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\05_ai_knowledge_sops.png",
+      "description": "AI Knowledge & SOPs with Live Search",
+      "captured_at": "2026-11-29 16:51:40"
+    },
+    {
+      "filename": "06_reports_kpis.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1650\\06_reports_kpis.png",
+      "description": "Reports & KPIs Cockpit View",
+      "captured_at": "2026-11-29 16:51:42"
+    }
+  ]
+}

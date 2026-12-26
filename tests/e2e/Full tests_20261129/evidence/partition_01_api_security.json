@@ -1,0 +1,683 @@
+{
+  "partition_id": "P1",
+  "partition_name": "API Contract, Invariants & SecOps/RBAC Matrix",
+  "target_base_url": "http://localhost:8001",
+  "started_at": "2026-12-12T22:00:28.827984+00:00",
+  "finished_at": "2026-12-12T22:00:32.944046+00:00",
+  "duration_seconds": 4.12,
+  "total": 45,
+  "passed": 45,
+  "failed": 0,
+  "cases": [
+    {
+      "test_id": "TC-API-01",
+      "name": "GET /api/projects",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 36.52,
+      "details": "HTTP 200, 25 records, 8066 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 25,
+        "bytes": 8066
+      }
+    },
+    {
+      "test_id": "TC-API-02",
+      "name": "GET /api/tours",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 55.92,
+      "details": "HTTP 200, 256 records, 266778 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 256,
+        "bytes": 266778
+      }
+    },
+    {
+      "test_id": "TC-API-03",
+      "name": "Tours 30-day Retention Filter & X-Archived-* Headers",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 126.7,
+      "details": "all=256, active=240, archived=16 (completed=16, cancelled=0, cutoff=30d, leaked=0)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "all": 256,
+        "active": 240,
+        "archived_count": 16,
+        "archived_completed": 16,
+        "archived_cancelled": 0,
+        "cutoff_days": 30
+      }
+    },
+    {
+      "test_id": "TC-API-04",
+      "name": "GET /api/clients",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 8.93,
+      "details": "HTTP 200, 6 records, 2458 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 6,
+        "bytes": 2458
+      }
+    },
+    {
+      "test_id": "TC-API-05",
+      "name": "GET /api/hotels",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 10.4,
+      "details": "HTTP 200, 33 records, 23493 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 33,
+        "bytes": 23493
+      }
+    },
+    {
+      "test_id": "TC-API-06",
+      "name": "GET /api/guides",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 8.42,
+      "details": "HTTP 200, 12 records, 4085 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 12,
+        "bytes": 4085
+      }
+    },
+    {
+      "test_id": "TC-API-07",
+      "name": "GET /api/drivers",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 10.06,
+      "details": "HTTP 200, 1 records, 104 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 1,
+        "bytes": 104
+      }
+    },
+    {
+      "test_id": "TC-API-08",
+      "name": "GET /api/transportcompanies",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 8.19,
+      "details": "HTTP 200, 7 records, 2630 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 7,
+        "bytes": 2630
+      }
+    },
+    {
+      "test_id": "TC-API-09",
+      "name": "GET /api/vendors",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 30.7,
+      "details": "HTTP 200, 16 records, 5881 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 16,
+        "bytes": 5881
+      }
+    },
+    {
+      "test_id": "TC-API-10",
+      "name": "GET /api/excursions",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 12.2,
+      "details": "HTTP 200, 42 records, 12358 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 42,
+        "bytes": 12358
+      }
+    },
+    {
+      "test_id": "TC-API-11",
+      "name": "Excursion Packages / Tour Packs Contract",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 39.04,
+      "details": "2 Tour Packs verified across both /excursionpackages & /excursion-packages",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "count": 2
+      }
+    },
+    {
+      "test_id": "TC-API-12",
+      "name": "GET /api/servicecategories",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 8.59,
+      "details": "HTTP 200, 22 records, 3850 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 22,
+        "bytes": 3850
+      }
+    },
+    {
+      "test_id": "TC-API-13",
+      "name": "GET /api/projectstatuses",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 7.45,
+      "details": "HTTP 200, 6 records, 249 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 6,
+        "bytes": 249
+      }
+    },
+    {
+      "test_id": "TC-API-14",
+      "name": "GET /api/tourstatuses",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 10.35,
+      "details": "HTTP 200, 6 records, 256 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 6,
+        "bytes": 256
+      }
+    },
+    {
+      "test_id": "TC-API-15",
+      "name": "GET /api/tourstatuscheckpoints",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 36.2,
+      "details": "HTTP 200, 10 records, 2780 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 10,
+        "bytes": 2780
+      }
+    },
+    {
+      "test_id": "TC-API-16",
+      "name": "Feature Flags (All 12 Enabled by Default)",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 11.88,
+      "details": "12/12 Feature Flags active & enabled by default",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "count": 12,
+        "flags": [
+          "Fix72_CanonicalBaseFeeSync",
+          "Fix73_BaseFeeCardReconciliation",
+          "Fix74_InvoicedFeeModalPaxFix",
+          "Fix75_StructuredServicePaxAndGuards",
+          "Fix76_DisableRoomingAutoHotels",
+          "Fix77_RoomingUploadAndHotelUiGuards",
+          "Fix78_HotelStaffDatesAndCalendarDedup",
+          "Fix79_StaffStayModalAndHotelPillsDedup",
+          "Fix80_CalendarTimezoneAndExcursionCrud",
+          "TourCalendar_CursorFollowPopup",
+          "TourHeader_ExcursionCostPerPaxCard",
+          "TourHeader_HotelCostPerPaxCard"
+        ]
+      }
+    },
+    {
+      "test_id": "TC-API-17",
+      "name": "ExcelMapping Definitions & Header Tagging Engine",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 161.05,
+      "details": "21 field definitions + 5/5 multi-language headers resolved accurately",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "definitions": 21,
+        "mappings": {
+          "DateOfBirth": 1,
+          "FirstName": 2,
+          "LastName": 3,
+          "PassportNumber": 4,
+          "RoomType": 5
+        }
+      }
+    },
+    {
+      "test_id": "TC-API-18",
+      "name": "ExcelMapping Values & Canonical Value Resolution",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 40.47,
+      "details": "3 value mappings + 4/4 canonical Gender variants matched",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "values_count": 3
+      }
+    },
+    {
+      "test_id": "TC-API-19",
+      "name": "Dashboard Analytics & Overview Contract",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 265.31,
+      "details": "analytics & overview verified (25 Gantt projects)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "gantt_projects": 25
+      }
+    },
+    {
+      "test_id": "TC-API-20",
+      "name": "Executive KPIs & Tour Performance League projectId Contract",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 697.0,
+      "details": "executive-kpis & executive-summary verified; 92/92 tourLeague items have valid projectId",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "tour_league_count": 92,
+        "summary_keys": 8
+      }
+    },
+    {
+      "test_id": "TC-API-21",
+      "name": "GET /api/tourcalendar",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 217.02,
+      "details": "HTTP 200, 256 records, 136658 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 256,
+        "bytes": 136658
+      }
+    },
+    {
+      "test_id": "TC-API-22",
+      "name": "GET /api/bookings",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 55.19,
+      "details": "HTTP 200, 349 records, 56230 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 349,
+        "bytes": 56230
+      }
+    },
+    {
+      "test_id": "TC-API-23",
+      "name": "GET /api/invoices",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 49.58,
+      "details": "HTTP 200, 2 records, 4712 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 2,
+        "bytes": 4712
+      }
+    },
+    {
+      "test_id": "TC-API-24",
+      "name": "GET /api/passengers",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 50.87,
+      "details": "HTTP 200, 955 records, 286911 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 955,
+        "bytes": 286911
+      }
+    },
+    {
+      "test_id": "TC-API-25",
+      "name": "GET /api/auditlogs",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 17.62,
+      "details": "HTTP 200, 100 records, 32653 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 100,
+        "bytes": 32653
+      }
+    },
+    {
+      "test_id": "TC-API-26",
+      "name": "GET /api/rolepermissions",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 12.32,
+      "details": "HTTP 200, 57 records, 7192 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "records": 57,
+        "bytes": 7192
+      }
+    },
+    {
+      "test_id": "TC-API-27",
+      "name": "AI Knowledge Base Items (>= 495 Items)",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 60.63,
+      "details": "HTTP 200, 626 AI Knowledge items (>= 495 baseline threshold), 780778 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "count": 626
+      }
+    },
+    {
+      "test_id": "TC-API-28",
+      "name": "POST /api/ai/chat Live RAG Query",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 166.64,
+      "details": "HTTP 200, grounded response length=1547 chars",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "answer_length": 1547
+      }
+    },
+    {
+      "test_id": "TC-API-29",
+      "name": "GET /api/projects/storage-audit (Admin)",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 30.03,
+      "details": "HTTP 200, storage exists=True, 28 project folders audited",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "project_folders": 28
+      }
+    },
+    {
+      "test_id": "TC-API-30",
+      "name": "GET /api/auth/users",
+      "category": "API Availability",
+      "passed": true,
+      "duration_ms": 8.49,
+      "details": "HTTP 200, 19 users, 3167 B",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "users": 19
+      }
+    },
+    {
+      "test_id": "TC-API-31",
+      "name": "Tour Services & Tour Excursion Sales API Contract",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 253.34,
+      "details": "Tour 6153 services=39; Tour 6098 excursion-sales pax=44, excursions=42",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "tour6153_services": 39,
+        "tour6098_pax": 44,
+        "tour6098_excursions": 42
+      }
+    },
+    {
+      "test_id": "TC-API-32",
+      "name": "Activity Heartbeat 1-Min Multi-Tab Dedup & End",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 49.91,
+      "details": "Tab A recorded (dedup=False), Tab B deduplicated (dedup=True), session ended HTTP 200",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "hb1": {
+          "recorded": true,
+          "deduplicated": false,
+          "minuteBucketUtc": "2026-12-12T22:00:00Z",
+          "pragueDate": "2026-12-12",
+          "moduleName": "Reports",
+          "routePath": "/reports",
+          "sessionKey": "qa-fulltest-tab-a-1797112828"
+        },
+        "hb2": {
+          "recorded": false,
+          "deduplicated": true,
+          "minuteBucketUtc": "2026-12-12T22:00:00Z",
+          "pragueDate": "2026-12-12",
+          "moduleName": "Tours Board",
+          "routePath": "/tours",
+          "sessionKey": "qa-fulltest-tab-b-1797112828"
+        }
+      }
+    },
+    {
+      "test_id": "TC-API-33",
+      "name": "Reports User Hours Mathematical SUM Invariants (Admin & Manager)",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 58.78,
+      "details": "Admin & Manager HTTP 200; 22 users, GrandSUM=425m exact across User/Daily/Module",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "users_count": 22,
+        "grand_total_active_minutes": 425
+      }
+    },
+    {
+      "test_id": "TC-API-34",
+      "name": "Reports User Hours 3-Sheet Excel Export (.xlsx Zip Check)",
+      "category": "API Contract",
+      "passed": true,
+      "duration_ms": 996.8,
+      "details": "Valid 3-sheet .xlsx verified (14095 bytes, PK zip XML valid)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "bytes": 14095
+      }
+    },
+    {
+      "test_id": "TC-SEC-01",
+      "name": "Unauthenticated Requests Rejected (HTTP 401)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 43.01,
+      "details": "All 6 protected endpoints rejected anonymous access with HTTP 401",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "statuses": {
+          "/projects": 401,
+          "/tours": 401,
+          "/reports/user-hours": 401,
+          "/reports/user-hours/export": 401,
+          "/dashboard/executive-kpis": 401,
+          "/auth/users": 401
+        }
+      }
+    },
+    {
+      "test_id": "TC-SEC-02",
+      "name": "Identity Header Spoofing Without JWT Rejected (HTTP 401)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 12.31,
+      "details": "Header identity spoofing blocked (HTTP 401) on /projects & /reports/user-hours",
+      "error": null,
+      "screenshot": null,
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-SEC-03",
+      "name": "TourAdmin Blocked on /api/reports/user-hours (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 9.79,
+      "details": "TourAdmin JWT blocked from /api/reports/user-hours (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-04",
+      "name": "TourAdmin Blocked on /api/reports/user-hours/export (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 7.24,
+      "details": "TourAdmin JWT blocked from /api/reports/user-hours/export (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-05",
+      "name": "TourAdmin Blocked on /api/projects/storage-audit (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 7.29,
+      "details": "TourAdmin JWT blocked from /api/projects/storage-audit (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-06",
+      "name": "Guide Blocked on /api/reports/user-hours (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 11.52,
+      "details": "Guide JWT blocked from /api/reports/user-hours (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-07",
+      "name": "Guide Blocked on /api/reports/user-hours/export (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 8.66,
+      "details": "Guide JWT blocked from /api/reports/user-hours/export (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-08",
+      "name": "Guide Blocked on /api/dashboard/executive-kpis (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 8.88,
+      "details": "Guide JWT blocked from /api/dashboard/executive-kpis (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-09",
+      "name": "Guide Blocked on /api/projects (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 9.14,
+      "details": "Guide JWT blocked from /api/projects (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-10",
+      "name": "Guide Blocked on /api/dashboard/analytics (HTTP 403)",
+      "category": "SecOps & RBAC",
+      "passed": true,
+      "duration_ms": 9.13,
+      "details": "Guide JWT blocked from /api/dashboard/analytics (HTTP 403)",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "status": 403
+      }
+    },
+    {
+      "test_id": "TC-SEC-11",
+      "name": "Ephemeral Users & LocalDB Synthetic Telemetry Cleanup",
+      "category": "SecOps & Hygiene",
+      "passed": true,
+      "duration_ms": 129.69,
+      "details": "Cleaned buckets=1, sessions=2; 0 residual qa.% rows in UnoErpDb",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "deleted_minute_buckets": 1,
+        "deleted_sessions": 2,
+        "remaining_minute_buckets": 0,
+        "remaining_sessions": 0,
+        "remaining_qa_users": 0
+      }
+    }
+  ],
+  "screenshots": [],
+  "extra": {
+    "cleanup": {
+      "deleted_minute_buckets": 1,
+      "deleted_sessions": 2,
+      "remaining_minute_buckets": 0,
+      "remaining_sessions": 0,
+      "remaining_qa_users": 0
+    }
+  }
+}

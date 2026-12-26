@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "projectStatuses": [
+    { "id": 1, "code": "DRAFT", "label": "Draft", "orderIndex": 1, "semanticStage": "PRE_SALES", "color": "#64748b", "editable": true, "locksFinancials": false, "includeInArAp": false, "includeInCalendar": true },
+    { "id": 2, "code": "PLANNING", "label": "Planning", "orderIndex": 2, "semanticStage": "QUOTED", "color": "#3b82f6", "editable": true, "locksFinancials": false, "includeInArAp": false, "includeInCalendar": true },
+    { "id": 3, "code": "ACTIVE", "label": "Active", "orderIndex": 3, "semanticStage": "COMMITTED", "color": "#10b981", "editable": true, "locksFinancials": false, "includeInArAp": true, "includeInCalendar": true },
+    { "id": 4, "code": "ON_HOLD", "label": "On Hold", "orderIndex": 4, "semanticStage": "QUOTED", "color": "#f59e0b", "editable": true, "locksFinancials": false, "includeInArAp": false, "includeInCalendar": false },
+    { "id": 5, "code": "COMPLETED", "label": "Completed", "orderIndex": 5, "semanticStage": "CLOSED", "color": "#6366f1", "editable": false, "locksFinancials": true, "includeInArAp": true, "includeInCalendar": false },
+    { "id": 6, "code": "CANCELLED", "label": "Cancelled", "orderIndex": 6, "semanticStage": "CANCELLED", "color": "#ef4444", "editable": false, "locksFinancials": true, "includeInArAp": false, "includeInCalendar": false }
+  ],
+  "tourStatuses": [
+    { "id": 1, "code": "DRAFT", "label": "Draft", "orderIndex": 1, "semanticStage": "PRE_SALES", "color": "#64748b", "editable": true, "locksFinancials": false, "includeInArAp": false, "includeInCalendar": true },
+    { "id": 2, "code": "PROPOSAL", "label": "Proposal", "orderIndex": 2, "semanticStage": "QUOTED", "color": "#3b82f6", "editable": true, "locksFinancials": false, "includeInArAp": false, "includeInCalendar": true },
+    { "id": 3, "code": "CONFIRMED", "label": "Confirmed", "orderIndex": 3, "semanticStage": "COMMITTED", "color": "#10b981", "editable": true, "locksFinancials": false, "includeInArAp": true, "includeInCalendar": true },
+    { "id": 4, "code": "IN_PROGRESS", "label": "In Progress", "orderIndex": 4, "semanticStage": "OPERATING", "color": "#f59e0b", "editable": true, "locksFinancials": false, "includeInArAp": true, "includeInCalendar": true },
+    { "id": 5, "code": "COMPLETED", "label": "Completed", "orderIndex": 5, "semanticStage": "CLOSED", "color": "#6366f1", "editable": false, "locksFinancials": true, "includeInArAp": true, "includeInCalendar": false },
+    { "id": 6, "code": "CANCELLED", "label": "Cancelled", "orderIndex": 6, "semanticStage": "CANCELLED", "color": "#ef4444", "editable": false, "locksFinancials": true, "includeInArAp": false, "includeInCalendar": false }
+  ],
+  "transitions": [
+    { "entity": "Tour", "from": "DRAFT", "to": "PROPOSAL", "allowedRoles": ["Administrator", "Manager", "TourAdmin"], "preConditionGuards": [{ "type": "REQUIRED_FIELDS", "fields": ["ProjectId", "Destination", "ArrivalDate", "EndDate"] }], "postTransitionEvents": ["WRITE_AUDIT_TRAIL"] },
+    { "entity": "Tour", "from": "PROPOSAL", "to": "CONFIRMED", "allowedRoles": ["Administrator", "Manager", "TourAdmin"], "preConditionGuards": [{ "type": "REQUIRED_SERVICE_TYPES", "services": ["ACCOMMODATION", "COACH_TRANSPORT", "GUIDE"] }, { "type": "MIN_PACKAGE_REVENUE", "value": 1 }], "postTransitionEvents": ["LOCK_BASELINE_BUDGET", "ENSURE_AR_AP_PAYMENT_MILESTONES", "WRITE_AUDIT_TRAIL"] },
+    { "entity": "Tour", "from": "CONFIRMED", "to": "IN_PROGRESS", "allowedRoles": ["Administrator", "Manager", "TourAdmin"], "preConditionGuards": [{ "type": "MIN_DEPOSIT_SETTLED_PCT", "value": 0 }], "postTransitionEvents": ["NOTIFY_ROLES", "WRITE_AUDIT_TRAIL"] },
+    { "entity": "Tour", "from": "IN_PROGRESS", "to": "COMPLETED", "allowedRoles": ["Administrator", "Accountant", "Manager"], "preConditionGuards": [{ "type": "ALL_SUPPLIER_COSTS_RECONCILED", "required": true }, { "type": "ACCOUNTING_CLOSED", "required": false }], "postTransitionEvents": ["WRITE_AUDIT_TRAIL"] }
+  ],
+  "slaWarningRules": [
+    { "key": "PRE_DEP_HOTEL", "label": "Hotel Rooming Confirmation", "daysBeforeArrival": 14, "severity": "AMBER" },
+    { "key": "PRE_DEP_GUIDE", "label": "Guide Assignment Missing", "daysBeforeArrival": 7, "severity": "ROSE" },
+    { "key": "PRE_DEP_FINAL_ROOMING", "label": "Final Rooming Manifest", "daysBeforeArrival": 5, "severity": "AMBER" },
+    { "key": "POST_RET_CLOSE", "label": "Accounting Reconciliation Due", "daysAfterReturn": 10, "severity": "ROSE" }
+  ]
+}

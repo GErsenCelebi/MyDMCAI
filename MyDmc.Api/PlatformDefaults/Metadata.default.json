@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "customFields": {
+    "Hotel": [],
+    "Guide": [],
+    "Driver": [],
+    "TransportCompany": [],
+    "Excursion": [],
+    "Vendor": [],
+    "Project": [],
+    "Tour": [],
+    "TourService": []
+  },
+  "excelImportHeaderAliases": {}
+}

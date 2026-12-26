@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "corridors": [
+    "Central Europe (Prague - Vienna - Budapest)",
+    "Bavaria & Austria (Munich - Salzburg - Hallstatt)",
+    "Benelux & Paris",
+    "Balkans & Adriatic",
+    "Northern Italy & Switzerland"
+  ],
+  "roomMix": { "dblPct": 70, "sglPct": 15, "tplPct": 15 },
+  "vehicleBrackets": [
+    { "minPax": 1, "maxPax": 8, "vehicle": "Minivan 8", "dailyRateEur": 320 },
+    { "minPax": 9, "maxPax": 19, "vehicle": "Sprinter 19", "dailyRateEur": 480 },
+    { "minPax": 20, "maxPax": 35, "vehicle": "Midibus 35", "dailyRateEur": 650 },
+    { "minPax": 36, "maxPax": 54, "vehicle": "Coach 50", "dailyRateEur": 850 }
+  ],
+  "freeTourLeaderRatio": 25,
+  "marginFloorsByStar": { "3": 16.0, "4": 18.0, "5": 22.0 },
+  "sourcingWaterfall": ["MasterData", "DataForSEO", "RateHawkEtgV3"]
+}

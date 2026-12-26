@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0.0",
+  "purpose": "20-Region European Coach-Tour Corridor Ontology & Multilingual NER Seed (Sprint 14 #59/#64)",
+  "ec561ComplianceDefaults": {
+    "maxContinuousDrivingHoursBeforeBreak": 4.5,
+    "mandatoryBreakMinutes": 45,
+    "maxDailyDrivingHours": 9.0,
+    "defaultCoachSpeedKmH": 68.0
+  },
+  "macroRegions": [
+    { "key": "central-europe", "displayName": "Central Europe Imperial", "hubs": ["Prague", "Vienna", "Budapest", "Bratislava"] },
+    { "key": "andalusia", "displayName": "Andalusia Heritage", "hubs": ["Malaga", "Granada", "Cordoba", "Seville"] },
+    { "key": "baltic-capitals", "displayName": "Baltic Capitals", "hubs": ["Vilnius", "Riga", "Tallinn"] },
+    { "key": "benelux", "displayName": "Benelux Grand Tour", "hubs": ["Brussels", "Bruges", "Amsterdam"] },
+    { "key": "nordic-fjords", "displayName": "Nordic & Scandinavian Capitals", "hubs": ["Copenhagen", "Stockholm", "Oslo"] },
+    { "key": "italy-classic", "displayName": "Italy Renaissance Circuit", "hubs": ["Rome", "Florence", "Venice"] },
+    { "key": "iberia-grand", "displayName": "Spain & Portugal Classic", "hubs": ["Barcelona", "Madrid", "Lisbon"] },
+    { "key": "swiss-alpine", "displayName": "Swiss Alps Panoramic", "hubs": ["Zurich", "Lucerne", "Geneva"] },
+    { "key": "germany-alpine", "displayName": "Bavaria & Romantic Road", "hubs": ["Frankfurt", "Munich", "Salzburg"] },
+    { "key": "france-provence", "displayName": "France Loire & Riviera", "hubs": ["Paris", "Lyon", "Nice"] },
+    { "key": "balkans-adriatic", "displayName": "Adriatic & Western Balkans", "hubs": ["Zagreb", "Split", "Dubrovnik"] },
+    { "key": "greece-classical", "displayName": "Classical Greece", "hubs": ["Athens", "Olympia", "Thessaloniki"] },
+    { "key": "scotland-highlands", "displayName": "Scotland & Edinburgh Heritage", "hubs": ["Edinburgh", "Inverness", "Glasgow"] },
+    { "key": "ireland-emerald", "displayName": "Ireland Emerald Circuit", "hubs": ["Dublin", "Galway", "Cork"] },
+    { "key": "poland-heritage", "displayName": "Poland Royal Circuit", "hubs": ["Warsaw", "Krakow", "Wroclaw"] },
+    { "key": "romania-transylvania", "displayName": "Romania & Transylvania", "hubs": ["Bucharest", "Brasov", "Sibiu"] },
+    { "key": "sicily-baroque", "displayName": "Sicily Baroque & Etna", "hubs": ["Palermo", "Agrigento", "Catania"] },
+    { "key": "amalfi-naples", "displayName": "Naples, Pompeii & Amalfi", "hubs": ["Naples", "Sorrento", "Salerno"] },
+    { "key": "tuscany-umbria", "displayName": "Tuscany & Umbria", "hubs": ["Florence", "Siena", "Perugia"] },
+    { "key": "portugal-grand", "displayName": "Portugal Atlantic Explorer", "hubs": ["Porto", "Coimbra", "Lisbon"] }
+  ]
+}

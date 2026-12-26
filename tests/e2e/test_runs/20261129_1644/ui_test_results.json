@@ -1,0 +1,119 @@
+{
+  "target": "https://uno-dmc.cz",
+  "executed_at": "2026-11-29T16:44:48.149771",
+  "metrics": {
+    "total": 21,
+    "passed": 5,
+    "failed": 16,
+    "failures": [
+      {
+        "test": "Projects Board & Cards Available",
+        "error": "Found 0 project cards"
+      },
+      {
+        "test": "Project Detailed Tabs",
+        "error": "No project cards found to click"
+      },
+      {
+        "test": "Tours Board Multi-Lane Availability",
+        "error": "Found 1 lanes"
+      },
+      {
+        "test": "Tour Detail Navigation",
+        "error": "No tour card found on board"
+      },
+      {
+        "test": "Master Data - Project Data: Project Statuses",
+        "error": "Sub-tab 'Project Statuses' not found"
+      },
+      {
+        "test": "Master Data - Project Data: Clients",
+        "error": "Sub-tab 'Clients' not found"
+      },
+      {
+        "test": "Master Data - Project Data: Excel Import",
+        "error": "Sub-tab 'Excel Import' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Hotels",
+        "error": "Sub-tab 'Hotels' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Guides",
+        "error": "Sub-tab 'Guides' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Transport",
+        "error": "Sub-tab 'Transport' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Drivers",
+        "error": "Sub-tab 'Drivers' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Vendors",
+        "error": "Sub-tab 'Vendors' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Excursions",
+        "error": "Sub-tab 'Excursions' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Tour Statuses",
+        "error": "Sub-tab 'Tour Statuses' not found"
+      },
+      {
+        "test": "Master Data - Tours Data: Service Categories",
+        "error": "Sub-tab 'Service Categories' not found"
+      },
+      {
+        "test": "AI Knowledge & SOPs Availability & Search",
+        "error": "Section button 'AI Knowledge & SOPs' not found"
+      }
+    ]
+  },
+  "evidence": [
+    {
+      "filename": "00a_dashboard_overview.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\00a_dashboard_overview.png",
+      "description": "Dashboard Overview Screen",
+      "captured_at": "2026-11-29 16:44:19"
+    },
+    {
+      "filename": "00b_executive_kpi_cockpit.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\00b_executive_kpi_cockpit.png",
+      "description": "Executive KPI Cockpit (Target vs Actual)",
+      "captured_at": "2026-11-29 16:44:24"
+    },
+    {
+      "filename": "01_projects_board.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\01_projects_board.png",
+      "description": "Projects Kanban Board with Status Columns",
+      "captured_at": "2026-11-29 16:44:29"
+    },
+    {
+      "filename": "02_tours_board_lanes.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\02_tours_board_lanes.png",
+      "description": "Tours Board with Multiple Status Lanes",
+      "captured_at": "2026-11-29 16:44:35"
+    },
+    {
+      "filename": "03_tour_calendar.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\03_tour_calendar.png",
+      "description": "Tour Calendar View",
+      "captured_at": "2026-11-29 16:44:40"
+    },
+    {
+      "filename": "03a_calendar_tour_info.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\03a_calendar_tour_info.png",
+      "description": "Tour Info Reached From Calendar Event",
+      "captured_at": "2026-11-29 16:44:43"
+    },
+    {
+      "filename": "06_reports_kpis.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\test_runs\\20261129_1644\\06_reports_kpis.png",
+      "description": "Reports & KPIs Cockpit View",
+      "captured_at": "2026-11-29 16:44:47"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+name: MyDMC.ai CI/CD & MonsterASP Readiness Gate
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  backend-build-and-xunit:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Restore & Test Full MyDmc.Api.Tests Suite
+        run: dotnet test MyDmc.Api.Tests/MyDmc.Api.Tests.csproj -c Release -p:BuildSpa=false --verbosity normal
+
+  frontend-static-export:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install & Build MyDmc.Web Static Export
+        working-directory: MyDmc.Web
+        env:
+          NEXT_BUILD: 'true'
+        run: |
+          npm ci
+          npm run build
+
+  monsterasp-webdeploy-drycheck:
+    needs: [backend-build-and-xunit, frontend-static-export]
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify MonsterASP Single-Site MSBuild Invariants
+        run: |
+          $csproj = Get-Content MyDmc.Api/MyDmc.Api.csproj -Raw
+          if ($csproj -notmatch '<StaticWebAssetsEnabled>false</StaticWebAssetsEnabled>') { throw 'Missing StaticWebAssetsEnabled=false' }
+          if ($csproj -notmatch 'BeforeTargets="BeforeBuild;ComputeFilesToPublish"') { throw 'Missing single BuildSpaTarget trigger' }
+          $pub = Get-Content MyDmc.Api/Properties/PublishProfiles/MonsterASP_Modernized.pubxml -Raw
+          if ($pub -notmatch '<AllowUntrustedCertificate>true</AllowUntrustedCertificate>') { throw 'Missing AllowUntrustedCertificate=true' }
+          if ($pub -notmatch '<DeployIisAppPath>site84253</DeployIisAppPath>') { throw 'DeployIisAppPath must be site84253 (never /wwwroot)' }

@@ -1,0 +1,738 @@
+{
+  "partition_id": "P2",
+  "partition_name": "Full UI Screens & Interactive Workflows (Playwright Chrome)",
+  "target_base_url": "http://localhost:8001",
+  "started_at": "2026-12-12T22:00:32.946973+00:00",
+  "finished_at": "2026-12-12T22:02:56.404633+00:00",
+  "duration_seconds": 143.46,
+  "total": 35,
+  "passed": 35,
+  "failed": 0,
+  "cases": [
+    {
+      "test_id": "TC-UI-01",
+      "name": "Login Screen, Anonymous Redirect & Live Admin Login",
+      "category": "Authentication & Shell",
+      "passed": true,
+      "duration_ms": 6044.47,
+      "details": "Anon /projects -> /login verified; live Admin login landed on http://localhost:8001/dashboard",
+      "error": null,
+      "screenshot": "ui_01_login_screen.png",
+      "metadata": {
+        "landed_url": "http://localhost:8001/dashboard"
+      }
+    },
+    {
+      "test_id": "TC-UI-02",
+      "name": "Dashboard Overview (/dashboard)",
+      "category": "Dashboard",
+      "passed": true,
+      "duration_ms": 3517.98,
+      "details": "Dashboard Overview rendered (103 structural KPI/heading elements)",
+      "error": null,
+      "screenshot": "ui_02_dashboard_overview.png",
+      "metadata": {
+        "elements": 103
+      }
+    },
+    {
+      "test_id": "TC-UI-03",
+      "name": "Executive KPI Cockpit (Links, Breakdown & Live Tour Navigation)",
+      "category": "Dashboard",
+      "passed": true,
+      "duration_ms": 6323.22,
+      "details": "Chart link + League link + Level-2 Open Tour + live nav -> /projects/5063/tours/6115",
+      "error": null,
+      "screenshot": "ui_03_executive_kpi_cockpit.png",
+      "metadata": {
+        "navigated_href": "/projects/5063/tours/6115"
+      }
+    },
+    {
+      "test_id": "TC-UI-04",
+      "name": "Projects Kanban Board & Folder/File Icons",
+      "category": "Projects",
+      "passed": true,
+      "duration_ms": 3402.54,
+      "details": "Projects Board loaded (25 cards) + Sidebar/Header Folder & File icons verified",
+      "error": null,
+      "screenshot": "ui_04_projects_board.png",
+      "metadata": {
+        "cards": 25
+      }
+    },
+    {
+      "test_id": "TC-UI-05",
+      "name": "Project Detail — Overview Tab",
+      "category": "Projects",
+      "passed": true,
+      "duration_ms": 4010.69,
+      "details": "Project 5063 Overview tab + Folder icon verified",
+      "error": null,
+      "screenshot": "ui_05_project_overview_tab.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-06",
+      "name": "Project Detail — Tours Tab & 30-Day Retention Filter",
+      "category": "Projects",
+      "passed": true,
+      "duration_ms": 3613.16,
+      "details": "Project Tours tab + File icon + 30-day retention expand/collapse verified",
+      "error": null,
+      "screenshot": "ui_06_project_tours_retention.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-07",
+      "name": "Project Detail — Dashboard Tab",
+      "category": "Projects",
+      "passed": true,
+      "duration_ms": 1601.27,
+      "details": "Project Dashboard tab rendered cleanly",
+      "error": null,
+      "screenshot": "ui_07_project_dashboard_tab.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-08",
+      "name": "Project Detail — Finance Tab",
+      "category": "Projects",
+      "passed": true,
+      "duration_ms": 1626.83,
+      "details": "Project Finance tab rendered cleanly",
+      "error": null,
+      "screenshot": "ui_08_project_finance_tab.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-09",
+      "name": "Tours Kanban Board (Retention Filter, Archive Toggle & Global Search)",
+      "category": "Tours",
+      "passed": true,
+      "duration_ms": 8491.71,
+      "details": "6 lanes + 30-day archive toggle + global search verified",
+      "error": null,
+      "screenshot": "ui_09_tours_kanban_retention.png",
+      "metadata": {
+        "lanes": 6
+      }
+    },
+    {
+      "test_id": "TC-UI-10",
+      "name": "Tour Detail — Tour Info Tab & 7-Card Header KPI Bar (Base Fee)",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 4825.98,
+      "details": "Tour Info + 7 Header KPI cards verified: ['PAX BREAKDOWN', 'HOTEL COST / PAX', 'EXCURSION COST / PAX', 'Σ COST / PAX', 'REVENUE / PAX', 'NET PROFIT / PAX', 'BASE FEE']",
+      "error": null,
+      "screenshot": "ui_10_tour_info_kpi_bar.png",
+      "metadata": {
+        "kpi_labels": [
+          "PAX BREAKDOWN",
+          "HOTEL COST / PAX",
+          "EXCURSION COST / PAX",
+          "Σ COST / PAX",
+          "REVENUE / PAX",
+          "NET PROFIT / PAX",
+          "BASE FEE"
+        ]
+      }
+    },
+    {
+      "test_id": "TC-UI-12",
+      "name": "Tour Detail — Services Tab & Invoiced Fee Modal Hydration",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 1895.74,
+      "details": "Services tab + Invoiced Fee modal hydrated (Adults=33, Children=7, Infants=0, warnings=0)",
+      "error": null,
+      "screenshot": "ui_12_tour_services_invoiced_fee_modal.png",
+      "metadata": {
+        "adults": "33",
+        "children": "7",
+        "infants": "0"
+      }
+    },
+    {
+      "test_id": "TC-UI-11",
+      "name": "Tour Detail — Calendar Tab & Export Tour Plan Modal",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 7214.03,
+      "details": "Single-tour Calendar + Export Tour Plan modal (Table/Cards, PNG & PDF actions) verified",
+      "error": null,
+      "screenshot": "ui_11_tour_calendar_export_modal.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-13",
+      "name": "Tour Detail — Bookings Tab",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 1542.54,
+      "details": "Bookings tab loaded cleanly without errors",
+      "error": null,
+      "screenshot": "ui_13_tour_bookings_tab.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-14",
+      "name": "Tour Detail — Guide Excursion Sales Tab & Payment Mode Filters",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 4682.69,
+      "details": "Default 'All' slim breakdown + Cash EUR / Credit Card / Agency Office filter cycle verified",
+      "error": null,
+      "screenshot": "ui_14_tour_guide_excursion_sales.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-15",
+      "name": "Tour Detail — Invoice Tab",
+      "category": "Tour Details",
+      "passed": true,
+      "duration_ms": 2283.51,
+      "details": "Invoice tab loaded cleanly without errors",
+      "error": null,
+      "screenshot": "ui_15_tour_invoice_tab.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-16",
+      "name": "Global Tour Calendar (/tour-calendar, Hover Popup & Tour Navigation)",
+      "category": "Tour Calendar",
+      "passed": true,
+      "duration_ms": 7337.78,
+      "details": "Global /tour-calendar Year/Month views + cursor hover popup + live nav -> http://localhost:8001/projects/5063/tours/6102?tab=calendar",
+      "error": null,
+      "screenshot": "ui_16_global_tour_calendar.png",
+      "metadata": {
+        "nav_url": "http://localhost:8001/projects/5063/tours/6102?tab=calendar"
+      }
+    },
+    {
+      "test_id": "TC-UI-17",
+      "name": "Reports & Analytics Hub (/reports — Admin 3-Level Drill-Down)",
+      "category": "Reports & Analytics",
+      "passed": true,
+      "duration_ms": 6077.29,
+      "details": "Grand SUM KPIs + Grand Total footer + 3-level drill-down + Expand/Collapse All verified",
+      "error": null,
+      "screenshot": "ui_17_reports_analytics_hub.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-20",
+      "name": "Master Data — Project Statuses",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1721.59,
+      "details": "Tab 'Project Statuses' rendered & interactive check passed",
+      "error": null,
+      "screenshot": "ui_20_md_project_statuses.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-21",
+      "name": "Master Data — Clients",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1731.72,
+      "details": "Tab 'Clients' rendered & interactive check passed",
+      "error": null,
+      "screenshot": "ui_21_md_clients.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-22",
+      "name": "Master Data — Excel Import",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1225.49,
+      "details": "Tab 'Excel Import' rendered & interactive check passed",
+      "error": null,
+      "screenshot": "ui_22_md_excel_import.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-23",
+      "name": "Master Data — Hotels",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1753.59,
+      "details": "Tab 'Hotels' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_23_md_hotels.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-24",
+      "name": "Master Data — Guides",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1766.15,
+      "details": "Tab 'Guides' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_24_md_guides.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-25",
+      "name": "Master Data — Transport",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1725.53,
+      "details": "Tab 'Transport' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_25_md_transports.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-26",
+      "name": "Master Data — Drivers",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1734.26,
+      "details": "Tab 'Drivers' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_26_md_drivers.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-27",
+      "name": "Master Data — Vendors",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1739.77,
+      "details": "Tab 'Vendors' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_27_md_vendors.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-28",
+      "name": "Master Data — Excursions",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1775.9,
+      "details": "Tab 'Excursions' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_28_md_excursions.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-29",
+      "name": "Master Data — Tour Packs",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1742.25,
+      "details": "Tab 'Tour Packs' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_29_md_tour_packs.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-30",
+      "name": "Master Data — Tour Statuses",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1754.91,
+      "details": "Tab 'Tour Statuses' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_30_md_tour_statuses.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-31",
+      "name": "Master Data — Service Categories",
+      "category": "Master Data",
+      "passed": true,
+      "duration_ms": 1743.0,
+      "details": "Tab 'Service Categories' rendered & search verified",
+      "error": null,
+      "screenshot": "ui_31_md_service_categories.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-32",
+      "name": "AI Knowledge & SOPs, Reports/KPIs & Feature Flags Admin Panel (12/12 ON)",
+      "category": "Master Data & AI",
+      "passed": true,
+      "duration_ms": 4915.57,
+      "details": "AI KB BM25 Sandbox + Reports/KPIs + Feature Flags (12/12 switches ON) verified",
+      "error": null,
+      "screenshot": "ui_32b_feature_flags_admin.png",
+      "metadata": {
+        "switches_total": 12,
+        "switches_on": 12,
+        "ai_screenshot": "ui_32a_ai_knowledge_sops.png"
+      }
+    },
+    {
+      "test_id": "TC-UI-33",
+      "name": "Floating Uno Smart Agent (AIChatDrawer Live Query)",
+      "category": "AI Copilot",
+      "passed": true,
+      "duration_ms": 3926.61,
+      "details": "Floating Uno Smart Agent drawer opened, live query answered, closed cleanly",
+      "error": null,
+      "screenshot": "ui_33_uno_smart_agent_drawer.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-34",
+      "name": "Audit Logs (/audit-logs) & Settings (/settings Users & Permissions)",
+      "category": "Administration",
+      "passed": true,
+      "duration_ms": 8756.28,
+      "details": "Audit Logs + Settings (User Accounts & Screen Access Rights Matrix) verified",
+      "error": null,
+      "screenshot": "ui_34c_settings_role_permissions.png",
+      "metadata": {
+        "audit_screenshot": "ui_34a_audit_logs.png",
+        "users_screenshot": "ui_34b_settings_user_accounts.png"
+      }
+    },
+    {
+      "test_id": "TC-UI-35",
+      "name": "Dark / Light Theme Toggle in Sidebar",
+      "category": "Theme & Shell",
+      "passed": true,
+      "duration_ms": 4793.61,
+      "details": "Theme flipped dark=False -> True -> False cleanly",
+      "error": null,
+      "screenshot": "ui_35_dark_theme_verified.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-18",
+      "name": "Reports Hub RBAC — Manager Full Access",
+      "category": "Reports & RBAC UI",
+      "passed": true,
+      "duration_ms": 3775.98,
+      "details": "Manager role sees sidebar-reports-link & loads /reports Hub cleanly",
+      "error": null,
+      "screenshot": "ui_18_reports_manager_access.png",
+      "metadata": {}
+    },
+    {
+      "test_id": "TC-UI-19",
+      "name": "RBAC UI Guards — TourAdmin & Guide Hidden Sidebar & Blocked Routes",
+      "category": "Reports & RBAC UI",
+      "passed": true,
+      "duration_ms": 16325.57,
+      "details": "TourAdmin hidden sidebar + /reports blocked; Guide /reports & /master-data blocked",
+      "error": null,
+      "screenshot": "ui_19_rbac_touradmin_sidebar_hidden.png",
+      "metadata": {}
+    }
+  ],
+  "screenshots": [
+    {
+      "filename": "ui_01_login_screen.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_01_login_screen.png",
+      "description": "Login Screen & Anonymous Redirect Guard",
+      "sha256": "e7cb57bb7c75514e0f208841ca7a7eb6020bc6d23af4e51d5fd0d382cec3d2fc",
+      "bytes": 189394,
+      "captured_at": "2026-12-12T22:00:38.050648+00:00"
+    },
+    {
+      "filename": "ui_02_dashboard_overview.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_02_dashboard_overview.png",
+      "description": "Dashboard Overview Screen",
+      "sha256": "1b5386fdfd09872ded73152030183fd82be5a9e11cc6b8a4da6b5042f700db24",
+      "bytes": 321798,
+      "captured_at": "2026-12-12T22:00:43.388257+00:00"
+    },
+    {
+      "filename": "ui_03_executive_kpi_cockpit.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_03_executive_kpi_cockpit.png",
+      "description": "Executive KPI Cockpit with Tour League Links & Level-2 Breakdown",
+      "sha256": "0f338655663df57a44401942a586e460c38b870ffcaddfa20fcbd0eb8a608992",
+      "bytes": 188296,
+      "captured_at": "2026-12-12T22:00:48.385280+00:00"
+    },
+    {
+      "filename": "ui_04_projects_board.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_04_projects_board.png",
+      "description": "Projects Kanban Board & Folder/File Icons",
+      "sha256": "261811bf37bdcc3d67a018292e178b94ab4aba6369d1019dd4292670cdcc6631",
+      "bytes": 183810,
+      "captured_at": "2026-12-12T22:00:53.113403+00:00"
+    },
+    {
+      "filename": "ui_05_project_overview_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_05_project_overview_tab.png",
+      "description": "Project 5063 Overview Tab",
+      "sha256": "86b4fec038bc815b57159f3d4d6429b6ed2e27aaec188e0f1d662d3fa112e809",
+      "bytes": 88297,
+      "captured_at": "2026-12-12T22:00:57.124581+00:00"
+    },
+    {
+      "filename": "ui_06_project_tours_retention.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_06_project_tours_retention.png",
+      "description": "Project 5063 Tours Tab with Expanded Archived Retention",
+      "sha256": "1951ee2a1a0703425775ce86cd9fc2fc90a7e029f33acf4bf14799cd840a2f88",
+      "bytes": 134479,
+      "captured_at": "2026-12-12T22:01:00.076520+00:00"
+    },
+    {
+      "filename": "ui_07_project_dashboard_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_07_project_dashboard_tab.png",
+      "description": "Project 5063 Dashboard Tab",
+      "sha256": "2bc21b4cf00a03cc0f2b749f2ff811bbff99ce36df49a03ae862c41d6ee2991c",
+      "bytes": 91958,
+      "captured_at": "2026-12-12T22:01:02.339370+00:00"
+    },
+    {
+      "filename": "ui_08_project_finance_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_08_project_finance_tab.png",
+      "description": "Project 5063 Finance Tab",
+      "sha256": "5d0dca882ef8948b0ded1f6f6954704c0b2f5df3a5096e2e87a094fb0293abbf",
+      "bytes": 122103,
+      "captured_at": "2026-12-12T22:01:03.965713+00:00"
+    },
+    {
+      "filename": "ui_09_tours_kanban_retention.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_09_tours_kanban_retention.png",
+      "description": "Tours Kanban Board with 30-Day Retention Filter",
+      "sha256": "14584f6e12acb97b2d02d6cfa8a5c25f7d23198d9d5207a08d70cfee7544f591",
+      "bytes": 166734,
+      "captured_at": "2026-12-12T22:01:08.270315+00:00"
+    },
+    {
+      "filename": "ui_10_tour_info_kpi_bar.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_10_tour_info_kpi_bar.png",
+      "description": "Tour 6153 Tour Info Tab & 7-Card Header KPI Bar",
+      "sha256": "ba4d9875152c47e5dae5a25c79e2beef6e7329efa56e37ae4bc8f8a780c3b888",
+      "bytes": 206039,
+      "captured_at": "2026-12-12T22:01:17.284016+00:00"
+    },
+    {
+      "filename": "ui_12_tour_services_invoiced_fee_modal.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_12_tour_services_invoiced_fee_modal.png",
+      "description": "Tour 6153 Services Tab & Invoiced Fee Modal",
+      "sha256": "b3dd93747b0187350790a2adade3a4cb85ed91c9194e1cf2053668f098b59b22",
+      "bytes": 214392,
+      "captured_at": "2026-12-12T22:01:19.090376+00:00"
+    },
+    {
+      "filename": "ui_11_tour_calendar_export_modal.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_11_tour_calendar_export_modal.png",
+      "description": "Tour 6098 Calendar Tab & Export Tour Plan Modal",
+      "sha256": "e367768f43c56d5fed5433679062dc90c27a880276fd3824d940be5b4c79c181",
+      "bytes": 187864,
+      "captured_at": "2026-12-12T22:01:25.959085+00:00"
+    },
+    {
+      "filename": "ui_13_tour_bookings_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_13_tour_bookings_tab.png",
+      "description": "Tour 6098 Bookings Tab",
+      "sha256": "fb9861b0e5025c75e942d30a68c1ebd88c09d5ee52e94338802904108b112f5a",
+      "bytes": 184701,
+      "captured_at": "2026-12-12T22:01:27.935976+00:00"
+    },
+    {
+      "filename": "ui_14_tour_guide_excursion_sales.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_14_tour_guide_excursion_sales.png",
+      "description": "Tour 6098 Guide Excursion Sales Portal ('All' Slim Breakdown)",
+      "sha256": "1532b6b8bbada1f5a3084a83ded4782b8d1910ea879f26d00f4a8180370cc829",
+      "bytes": 238730,
+      "captured_at": "2026-12-12T22:01:30.080200+00:00"
+    },
+    {
+      "filename": "ui_15_tour_invoice_tab.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_15_tour_invoice_tab.png",
+      "description": "Tour 6098 Invoice Tab",
+      "sha256": "d6f9cbe5a44d8a138686b7ac746a90bc31a7f032274f62c5dbfb9c4714ab6bc9",
+      "bytes": 201907,
+      "captured_at": "2026-12-12T22:01:34.902730+00:00"
+    },
+    {
+      "filename": "ui_16_global_tour_calendar.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_16_global_tour_calendar.png",
+      "description": "Global Tour Calendar with Cursor-Following Hover Popup",
+      "sha256": "86eb22038585a665e1a0662518df0123e604189be04127cf7cb30bbe0fcee339",
+      "bytes": 170154,
+      "captured_at": "2026-12-12T22:01:40.390024+00:00"
+    },
+    {
+      "filename": "ui_17_reports_analytics_hub.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_17_reports_analytics_hub.png",
+      "description": "Reports & Analytics Hub — 3-Level Drill-Down & Grand SUMs",
+      "sha256": "e3acffdcf326f90746106018b84958d2821d60dcc403e91f4dea79e78e426c78",
+      "bytes": 273621,
+      "captured_at": "2026-12-12T22:01:47.845735+00:00"
+    },
+    {
+      "filename": "ui_20_md_project_statuses.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_20_md_project_statuses.png",
+      "description": "Master Data — Project Statuses",
+      "sha256": "d9be77c2ab782296095fb832774ff1ea49e143f37ed8a1a461c57d6081eaf2f2",
+      "bytes": 101934,
+      "captured_at": "2026-12-12T22:01:53.845950+00:00"
+    },
+    {
+      "filename": "ui_21_md_clients.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_21_md_clients.png",
+      "description": "Master Data — Clients",
+      "sha256": "7d51a9c0269eefeae65f2916e929ce964163b49d18069891f971c9d8bad8c520",
+      "bytes": 118817,
+      "captured_at": "2026-12-12T22:01:55.577281+00:00"
+    },
+    {
+      "filename": "ui_22_md_excel_import.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_22_md_excel_import.png",
+      "description": "Master Data — Excel Import & Dynamic Multi-Tour Hub",
+      "sha256": "5b6e8aa0c3f331c3577b06efe031c81ecb529db841073108cda6b2ef8a642888",
+      "bytes": 119962,
+      "captured_at": "2026-12-12T22:01:56.803335+00:00"
+    },
+    {
+      "filename": "ui_23_md_hotels.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_23_md_hotels.png",
+      "description": "Master Data — Hotels",
+      "sha256": "99b5fad4a2ac117a30b7c7975b171716b9f9263791f9e11c38bdb840b278a6df",
+      "bytes": 137499,
+      "captured_at": "2026-12-12T22:01:59.220374+00:00"
+    },
+    {
+      "filename": "ui_24_md_guides.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_24_md_guides.png",
+      "description": "Master Data — Guides",
+      "sha256": "b9e91c02cadc112ee77c68203a33363c1b8e4e5c3566e064a5dbd2789a9ee99e",
+      "bytes": 148098,
+      "captured_at": "2026-12-12T22:02:00.986597+00:00"
+    },
+    {
+      "filename": "ui_25_md_transports.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_25_md_transports.png",
+      "description": "Master Data — Transport Companies",
+      "sha256": "a428f906b2012bb8d8559e3c989bbc000b8c5d726c06cff6d9a356558160aef8",
+      "bytes": 129520,
+      "captured_at": "2026-12-12T22:02:02.711392+00:00"
+    },
+    {
+      "filename": "ui_26_md_drivers.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_26_md_drivers.png",
+      "description": "Master Data — Drivers",
+      "sha256": "74cf0d511308ae7c9a86d0178554e544b94b04fe3207c255b3af43b18275f8c5",
+      "bytes": 100403,
+      "captured_at": "2026-12-12T22:02:04.446408+00:00"
+    },
+    {
+      "filename": "ui_27_md_vendors.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_27_md_vendors.png",
+      "description": "Master Data — Vendors",
+      "sha256": "c3b5582efb6529fe68a32c3ec663a87c4b92e4462ee64961f1998353e3f23621",
+      "bytes": 152685,
+      "captured_at": "2026-12-12T22:02:06.185917+00:00"
+    },
+    {
+      "filename": "ui_28_md_excursions.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_28_md_excursions.png",
+      "description": "Master Data — Excursions",
+      "sha256": "3974c98c36e1841fe0f3e441d9397572dffe9f994ed90f2ad472b2fb1474f03a",
+      "bytes": 146963,
+      "captured_at": "2026-12-12T22:02:07.961454+00:00"
+    },
+    {
+      "filename": "ui_29_md_tour_packs.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_29_md_tour_packs.png",
+      "description": "Master Data — Tour Packs / Bundles",
+      "sha256": "9d9da1e8c1de33af7c79531c7bcc368a0e555abd454515892991889bbb8710b4",
+      "bytes": 142978,
+      "captured_at": "2026-12-12T22:02:09.704415+00:00"
+    },
+    {
+      "filename": "ui_30_md_tour_statuses.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_30_md_tour_statuses.png",
+      "description": "Master Data — Tour Statuses",
+      "sha256": "6b7997d88cf7b310c9bfeb7007546c566fd1aaa32b9b9668e970ddc4be284ff0",
+      "bytes": 107696,
+      "captured_at": "2026-12-12T22:02:11.459177+00:00"
+    },
+    {
+      "filename": "ui_31_md_service_categories.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_31_md_service_categories.png",
+      "description": "Master Data — Service Categories",
+      "sha256": "1bd04a11ebcb1517816edd6b81f1229cc2950a136f1d3f41f41e480a3657ae14",
+      "bytes": 135314,
+      "captured_at": "2026-12-12T22:02:13.202202+00:00"
+    },
+    {
+      "filename": "ui_32a_ai_knowledge_sops.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_32a_ai_knowledge_sops.png",
+      "description": "Master Data — AI Knowledge & SOPs + BM25 Retrieval Sandbox",
+      "sha256": "50e8d7dd4fde8457a6c64ca3709dab600221e78bdddd0e228a460af615050360",
+      "bytes": 217308,
+      "captured_at": "2026-12-12T22:02:15.805306+00:00"
+    },
+    {
+      "filename": "ui_32b_feature_flags_admin.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_32b_feature_flags_admin.png",
+      "description": "Master Data — Feature Flags Admin Panel (12/12 ON)",
+      "sha256": "90daaebd01cbf08aed2be14b44cf6ccb3b1b19253ac2b0870850426523bf1121",
+      "bytes": 185909,
+      "captured_at": "2026-12-12T22:02:18.118265+00:00"
+    },
+    {
+      "filename": "ui_33_uno_smart_agent_drawer.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_33_uno_smart_agent_drawer.png",
+      "description": "Floating Uno Smart Agent (AIChatDrawer) Live Query",
+      "sha256": "fdd7bc301fe24587125bb16ac211d6eb25ab338f2d135140e75b3f934317413e",
+      "bytes": 228972,
+      "captured_at": "2026-12-12T22:02:21.584821+00:00"
+    },
+    {
+      "filename": "ui_34a_audit_logs.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_34a_audit_logs.png",
+      "description": "System Audit & Activity Logs Screen",
+      "sha256": "1337c9480a57658eb6ece928989316fb83be9d4a8f9c8e9f8ba845341f8a3c15",
+      "bytes": 201828,
+      "captured_at": "2026-12-12T22:02:26.389155+00:00"
+    },
+    {
+      "filename": "ui_34b_settings_user_accounts.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_34b_settings_user_accounts.png",
+      "description": "Settings — User Accounts Tab",
+      "sha256": "bc03b097c61a17abd39af6b6f5e8a2c23e106244ca9bf1d07cbd5be4317d895f",
+      "bytes": 143031,
+      "captured_at": "2026-12-12T22:02:29.697215+00:00"
+    },
+    {
+      "filename": "ui_34c_settings_role_permissions.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_34c_settings_role_permissions.png",
+      "description": "Settings — Screen Access Rights Matrix",
+      "sha256": "337bd122f9a6d9486043e71cf7e0b6c3114a24171b8ffd115e4f6e0a97dea6c5",
+      "bytes": 109034,
+      "captured_at": "2026-12-12T22:02:30.800756+00:00"
+    },
+    {
+      "filename": "ui_35_dark_theme_verified.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_35_dark_theme_verified.png",
+      "description": "Dashboard in Dark Theme after Sidebar Toggle",
+      "sha256": "aff3b98f543bef7c59762851f2abfe011a434b31af386fd948b7fbe3bc0fe1c1",
+      "bytes": 320073,
+      "captured_at": "2026-12-12T22:02:35.026890+00:00"
+    },
+    {
+      "filename": "ui_18_reports_manager_access.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_18_reports_manager_access.png",
+      "description": "Reports & Analytics Hub — Manager Role Access",
+      "sha256": "63fcd6b3a0897d088517236e1f01c3d7c63edc757fb41625e7b36f448337e0ab",
+      "bytes": 262808,
+      "captured_at": "2026-12-12T22:02:39.373203+00:00"
+    },
+    {
+      "filename": "ui_19_rbac_touradmin_sidebar_hidden.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\ui_19_rbac_touradmin_sidebar_hidden.png",
+      "description": "TourAdmin Sidebar — Reports Link Hidden by RBAC",
+      "sha256": "4b463549970e049a586db087e821e5ff6df2b789227a1cad9adf115c4fd7da14",
+      "bytes": 154431,
+      "captured_at": "2026-12-12T22:02:42.895782+00:00"
+    }
+  ],
+  "extra": {}
+}

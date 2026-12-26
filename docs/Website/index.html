@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uno-DMC Website Concepts — 4-Direction Comparison Hub</title>
+  <link rel="icon" type="image/png" href="./assets/uno-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0A0D13;
+      --card: #121722;
+      --ivory: #F4EFE6;
+      --muted: #9BA2B0;
+      --gold: #C9A461;
+      --border: rgba(201, 164, 97, 0.26);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: var(--sans);
+      background: radial-gradient(circle at top, #171E2E 0%, #0A0D13 55%);
+      color: var(--ivory);
+      min-height: 100vh;
+      padding: 40px 32px 64px;
+    }
+    .wrap { max-width: 1320px; margin: 0 auto; }
+    .top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 20px;
+      padding-bottom: 26px;
+      border-bottom: 1px solid rgba(244, 239, 230, 0.1);
+      margin-bottom: 40px;
+    }
+    .brand { display: flex; align-items: center; gap: 16px; }
+    .brand img { width: 50px; height: 50px; border-radius: 50%; border: 1px solid var(--border); }
+    .brand h1 { font-family: var(--serif); font-size: 28px; font-weight: 500; letter-spacing: 0.08em; }
+    .brand p { font-size: 10.5px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--gold); }
+    .erp-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      border: 1px solid var(--border);
+      color: var(--gold);
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+    }
+    .erp-pill:hover { background: var(--gold); color: #0A0D13; }
+    .intro { max-width: 820px; margin-bottom: 36px; }
+    .intro h2 { font-family: var(--serif); font-size: clamp(34px, 4vw, 52px); font-weight: 400; line-height: 1.08; margin-bottom: 12px; }
+    .intro h2 em { font-style: italic; color: var(--gold); }
+    .intro p { font-size: 14.5px; color: var(--muted); line-height: 1.7; }
+    .section-lbl {
+      font-size: 11px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin: 28px 0 18px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .section-lbl::after { content: ''; flex: 1; height: 1px; background: rgba(244, 239, 230, 0.1); }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-bottom: 32px; }
+    .grid-1 { display: grid; grid-template-columns: 1fr; max-width: 680px; margin-bottom: 42px; }
+    .card {
+      background: var(--card);
+      border: 1px solid rgba(244, 239, 230, 0.1);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      transition: border-color 0.3s ease, transform 0.35s ease;
+    }
+    .card:hover { border-color: var(--gold); transform: translateY(-4px); }
+    .badge {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 2;
+      padding: 5px 10px;
+      background: rgba(10, 13, 19, 0.88);
+      border: 1px solid var(--border);
+      color: var(--gold);
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .thumb {
+      aspect-ratio: 16 / 10;
+      overflow: hidden;
+      background: #07090D;
+      border-bottom: 1px solid rgba(244, 239, 230, 0.08);
+    }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .body { padding: 24px 26px 26px; display: flex; flex-direction: column; flex: 1; }
+    .tag { font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; color: var(--gold); margin-bottom: 7px; }
+    .body h3 { font-family: var(--serif); font-size: 29px; font-weight: 500; margin-bottom: 9px; line-height: 1.1; }
+    .body p { font-size: 13px; color: var(--muted); line-height: 1.65; margin-bottom: 18px; flex: 1; }
+    .swatches { display: flex; gap: 7px; margin-bottom: 18px; align-items: center; }
+    .sw { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22); }
+    .sw-label { font-size: 10.5px; color: var(--muted); margin-left: 5px; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn {
+      padding: 10px 15px;
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      text-decoration: none;
+      transition: all 0.25s ease;
+    }
+    .btn-primary { background: var(--gold); color: #0A0D13; }
+    .btn-primary:hover { background: #E3C282; }
+    .btn-ghost { border: 1px solid rgba(244, 239, 230, 0.22); color: var(--ivory); }
+    .btn-ghost:hover { border-color: var(--gold); color: var(--gold); }
+    .footer-box {
+      padding: 22px 26px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(244, 239, 230, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+    .footer-box a { color: var(--gold); text-decoration: none; }
+    @media (max-width: 1080px) { .grid-3 { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 720px) { .grid-3 { grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <div class="brand">
+        <img src="./assets/uno-logo.png" alt="Uno-DMC Logo" />
+        <div>
+          <h1>UNO-DMC</h1>
+          <p>Official Website · 4 Concept Comparison</p>
+        </div>
+      </div>
+      <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="erp-pill">Live ERP Portal (uno-dmc.cz) ↗</a>
+    </header>
+
+    <section class="intro">
+      <h2>Dark Luxury Directions &amp; <em>High-Detail</em> Editions.</h2>
+      <p>
+        Following your preference for the dark aesthetic, <strong>@NebukadnezzarTeam</strong> and <strong>@AgentRepo_Social</strong>
+        built <strong>two new detail-focused dark concepts</strong> (Options 03 &amp; 04) featuring interactive day-by-day ERP itineraries,
+        route-node studios, ground-craft logistics specs, and live configurators alongside the original two concepts.
+      </p>
+    </section>
+
+    <div class="section-lbl">Dark-Theme Directions (Recommended)</div>
+    <div class="grid-3">
+      <!-- Option 03 -->
+      <article class="card">
+        <span class="badge">New · High Detail</span>
+        <div class="thumb">
+          <img src="./option-3-dark-emerald-atelier-hero.jpg" alt="Option 3 Dark Emerald & Brass Atelier" />
+        </div>
+        <div class="body">
+          <span class="tag">Option 03 · Ariodante / Orient-Express</span>
+          <h3>Dark Emerald &amp; Brass Atelier</h3>
+          <p>
+            Interactive <strong>Day-by-Day Circuit Explorer</strong> with ERP excursion codes, 6-pillar Ground Craft matrix,
+            4 Seasonal Editions, and a <strong>Bespoke Brief Configurator</strong> with live dossier sidebar.
+          </p>
+          <div class="swatches">
+            <span class="sw" style="background:#070D0B"></span>
+            <span class="sw" style="background:#13201C"></span>
+            <span class="sw" style="background:#C8A25A"></span>
+            <span class="sw" style="background:#F4EFE6"></span>
+            <span class="sw-label">Emerald · Antique Brass</span>
+          </div>
+          <div class="actions">
+            <a href="./option-3-dark-emerald-atelier.html" class="btn btn-primary">Open HTML →</a>
+            <a href="./option-3-dark-emerald-atelier-hero.jpg" target="_blank" class="btn btn-ghost">Hero JPG</a>
+            <a href="./option-3-dark-emerald-atelier-full.jpg" target="_blank" class="btn btn-ghost">Full JPG</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Option 04 -->
+      <article class="card">
+        <span class="badge">New · Logo Matched</span>
+        <div class="thumb">
+          <img src="./option-4-midnight-editorial-hero.jpg" alt="Option 4 Midnight Velvet & Champagne Editorial" />
+        </div>
+        <div class="body">
+          <span class="tag">Option 04 · Midnight Navy / Uno-Logo</span>
+          <h3>Midnight Velvet &amp; Champagne</h3>
+          <p>
+            Matches the official navy-and-gold <em>Uno</em> logo directly. Features a live Gateway Telemetry hero card,
+            <strong>Master-Detail Destination Studio</strong>, <em>VIP vs B2B</em> comparison matrix, and ERP pipeline preview.
+          </p>
+          <div class="swatches">
+            <span class="sw" style="background:#070B14"></span>
+            <span class="sw" style="background:#131C30"></span>
+            <span class="sw" style="background:#D4B475"></span>
+            <span class="sw" style="background:#F6F2EB"></span>
+            <span class="sw-label">Midnight · Champagne</span>
+          </div>
+          <div class="actions">
+            <a href="./option-4-midnight-editorial.html" class="btn btn-primary">Open HTML →</a>
+            <a href="./option-4-midnight-editorial-hero.jpg" target="_blank" class="btn btn-ghost">Hero JPG</a>
+            <a href="./option-4-midnight-editorial-full.jpg" target="_blank" class="btn btn-ghost">Full JPG</a>
+          </div>
+        </div>
+      </article>
+
+      <!-- Option 02 -->
+      <article class="card">
+        <span class="badge">Original Dark</span>
+        <div class="thumb">
+          <img src="./option-2-dark-obsidian-hero.jpg" alt="Option 2 Dark Obsidian" />
+        </div>
+        <div class="body">
+          <span class="tag">Option 02 · Black Tomato / Pelorus</span>
+          <h3>Dark Obsidian</h3>
+          <p>
+            Dramatic pure-obsidian twilight hero with GPS rail, asymmetric bento magazine collection,
+            and <em>“The Black Book”</em> excursion ledger with one-click inquiry pre-fill.
+          </p>
+          <div class="swatches">
+            <span class="sw" style="background:#090A0D"></span>
+            <span class="sw" style="background:#161922"></span>
+            <span class="sw" style="background:#C9A461"></span>
+            <span class="sw" style="background:#F4EFE6"></span>
+            <span class="sw-label">Obsidian · Burnished Gold</span>
+          </div>
+          <div class="actions">
+            <a href="./option-2-dark-obsidian.html" class="btn btn-primary">Open HTML →</a>
+            <a href="./option-2-dark-obsidian-hero.jpg" target="_blank" class="btn btn-ghost">Hero JPG</a>
+            <a href="./option-2-dark-obsidian-full.jpg" target="_blank" class="btn btn-ghost">Full JPG</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="section-lbl">Light Reference Option</div>
+    <div class="grid-1">
+      <article class="card">
+        <div class="thumb">
+          <img src="./option-1-light-editorial-hero.jpg" alt="Option 1 Light Editorial" />
+        </div>
+        <div class="body">
+          <span class="tag">Option 01 · Quintessentially Travel / Jacada</span>
+          <h3>Light Editorial</h3>
+          <p>
+            Sunlit golden-hour Prague hero, warm alabaster surfaces, filterable 6-card collection, quick-filter hero bar,
+            and navy Uno-ERP partner access band (kept for reference).
+          </p>
+          <div class="actions">
+            <a href="./option-1-light-editorial.html" class="btn btn-primary">Open HTML →</a>
+            <a href="./option-1-light-editorial-hero.jpg" target="_blank" class="btn btn-ghost">Hero JPG</a>
+            <a href="./option-1-light-editorial-full.jpg" target="_blank" class="btn btn-ghost">Full JPG</a>
+          </div>
+        </div>
+      </article>
+    </div>
+
+    <div class="footer-box">
+      <span>Full Brief: <a href="./DESIGN_CONCEPT_BRIEF.md">DESIGN_CONCEPT_BRIEF.md</a> · Official Logo + 12 Editorial Photos in <code>./assets/</code></span>
+      <span>Target ERP Host: <a href="https://uno-dmc.cz" target="_blank" rel="noopener">https://uno-dmc.cz ↗</a></span>
+    </div>
+  </div>
+</body>
+</html>

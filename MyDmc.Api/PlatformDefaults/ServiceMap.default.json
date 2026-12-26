@@ -1,0 +1,16 @@
+{
+  "schemaVersion": 1,
+  "categories": [
+    { "code": "ACCOMMODATION", "label": "Accommodation", "catalog": "Hotels", "pricingFormula": "PER_ROOM_NIGHT", "includeGuideRoom": true, "includeDriverRoom": true, "vatBucket": "TOMS", "glAccount": "518100", "voucherTemplate": "hotel_voucher_v1" },
+    { "code": "FLIGHT", "label": "Flight", "catalog": "Vendors", "pricingFormula": "PER_PAX", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "EXEMPT_INTL", "glAccount": "518200", "voucherTemplate": "flight_voucher_v1" },
+    { "code": "COACH_TRANSPORT", "label": "Coach Transport", "catalog": "TransportCompanies", "pricingFormula": "FLAT_GROUP", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "STANDARD", "glAccount": "518300", "voucherTemplate": "transport_voucher_v1" },
+    { "code": "GUIDE", "label": "Tour Guide", "catalog": "Guides", "pricingFormula": "PER_DAY", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "STANDARD", "glAccount": "518400", "voucherTemplate": "guide_order_v1" },
+    { "code": "DRIVER", "label": "Driver", "catalog": "Drivers", "pricingFormula": "PER_DAY", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "STANDARD", "glAccount": "518450", "voucherTemplate": "driver_order_v1" },
+    { "code": "EXCURSION", "label": "Excursion", "catalog": "Excursions", "pricingFormula": "PER_PAX", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "TOMS", "glAccount": "602100", "voucherTemplate": "excursion_ticket_v1" },
+    { "code": "RESTAURANT", "label": "Restaurant / Meals", "catalog": "Vendors", "pricingFormula": "PER_PAX", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "REDUCED", "glAccount": "518500", "voucherTemplate": "meal_voucher_v1" },
+    { "code": "INVOICED_FEE", "label": "Invoiced Fee", "catalog": "None", "pricingFormula": "PER_PAX", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "TOMS", "glAccount": "602000", "voucherTemplate": "none" },
+    { "code": "ENTRANCE_TICKET", "label": "Entrance Ticket", "catalog": "Vendors", "pricingFormula": "PER_PAX", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "EXEMPT_CULTURE", "glAccount": "518600", "voucherTemplate": "ticket_voucher_v1" },
+    { "code": "CITY_TAX", "label": "City Tax", "catalog": "None", "pricingFormula": "PER_PAX_NIGHT", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "OUT_OF_SCOPE", "glAccount": "345000", "voucherTemplate": "none" },
+    { "code": "TIPS", "label": "Tips & Parking", "catalog": "None", "pricingFormula": "FLAT_GROUP", "includeGuideRoom": false, "includeDriverRoom": false, "vatBucket": "OUT_OF_SCOPE", "glAccount": "518900", "voucherTemplate": "none" }
+  ]
+}

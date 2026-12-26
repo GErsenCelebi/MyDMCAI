@@ -1,0 +1,40 @@
+# Build outputs
+bin/
+obj/
+out/
+.next/
+dist/
+build/
+*.tsbuildinfo
+
+# Dependencies
+node_modules/
+
+# IDE & OS
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.DS_Store
+Thumbs.db
+~$*
+
+# Logs, temp & backups
+*.log
+*.bak
+scratch/
+test-results/
+playwright-report/
+
+# Local runtime uploads / tenant storage
+App_Data/Tenants/
+MyDmc.Api/wwwroot/Storage/
+MyDmc.Api/wwwroot/_next/
+MyDmc.Api/wwwroot/*.html
+MyDmc.Api/wwwroot/*.txt
+
+# Secrets
+appsettings.Local.json
+*.publishSettings
+*storage-*.json

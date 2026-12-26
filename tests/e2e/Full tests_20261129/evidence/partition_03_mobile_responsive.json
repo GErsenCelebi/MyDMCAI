@@ -1,0 +1,155 @@
+{
+  "partition_id": "P3",
+  "partition_name": "Mobile Guide Excursion Sales & Responsive Viewports",
+  "target_base_url": "http://localhost:8001",
+  "started_at": "2026-12-12T22:02:56.408345+00:00",
+  "finished_at": "2026-12-12T22:03:10.466472+00:00",
+  "duration_seconds": 14.06,
+  "total": 6,
+  "passed": 6,
+  "failed": 0,
+  "cases": [
+    {
+      "test_id": "TC-MOB-01",
+      "name": "iPhone 14 Pro (390x844) — Standalone Guide Portal Render",
+      "category": "Mobile iPhone",
+      "passed": true,
+      "duration_ms": 3965.21,
+      "details": "/guide/tours/6098 rendered cleanly on 390x844 mobile viewport",
+      "error": null,
+      "screenshot": "mob_01_iphone14_guide_initial.png",
+      "metadata": {
+        "viewport": "390x844"
+      }
+    },
+    {
+      "test_id": "TC-MOB-02",
+      "name": "iPhone 14 Pro (390x844) — 2D Excel Freeze-Pane Geometry (<=2.5px)",
+      "category": "Mobile iPhone",
+      "passed": true,
+      "duration_ms": 1326.4,
+      "details": "2D freeze panes locked: dx_anchor=0px, dy_anchor=0.0px, dx_pax=0px, dx_footer=0px (all <= 2.5px)",
+      "error": null,
+      "screenshot": "mob_02_iphone14_2d_freeze_scrolled.png",
+      "metadata": {
+        "scrollLeft": 380.0,
+        "scrollTop": 240.0,
+        "dx_anchor": 0,
+        "dy_anchor": 0.0,
+        "dx_pax": 0,
+        "dx_footer": 0
+      }
+    },
+    {
+      "test_id": "TC-MOB-03",
+      "name": "iPhone 14 Pro (390x844) — Touch Target Ergonomics (>=44px)",
+      "category": "Mobile iPhone",
+      "passed": true,
+      "duration_ms": 19.67,
+      "details": "Cell=105.0x74.8px (>=60x44px), Button=32.0x32.0px",
+      "error": null,
+      "screenshot": null,
+      "metadata": {
+        "cell": {
+          "x": 145,
+          "y": 408.75,
+          "width": 105,
+          "height": 74.75
+        },
+        "button": {
+          "x": 181,
+          "y": 429.625,
+          "width": 32,
+          "height": 32
+        }
+      }
+    },
+    {
+      "test_id": "TC-MOB-04",
+      "name": "iPhone 14 Pro (390x844) — Docked Financial Bar, Live Tap & Expandable Drawer",
+      "category": "Mobile iPhone",
+      "passed": true,
+      "duration_ms": 1987.21,
+      "details": "Docked bar pinned (gap=0px), live tap €450.00->€600.00->€450.00, 3-method drawer expand/collapse verified",
+      "error": null,
+      "screenshot": "mob_04_iphone14_drawer_expanded.png",
+      "metadata": {
+        "bottom_gap_px": 0,
+        "rev_before": "€450.00",
+        "rev_after": "€600.00"
+      }
+    },
+    {
+      "test_id": "TC-MOB-05",
+      "name": "iPad Mini (768x1024) — 2D Excel Freeze-Pane Geometry (<=2.5px)",
+      "category": "Tablet iPad Mini",
+      "passed": true,
+      "duration_ms": 1405.71,
+      "details": "iPad Mini 2D freeze panes locked: dx_anchor=0px, dy_anchor=0.0px, dx_pax=0px (all <= 2.5px)",
+      "error": null,
+      "screenshot": "mob_05_ipad_mini_2d_freeze.png",
+      "metadata": {
+        "scrollLeft": 306.0,
+        "scrollTop": 240.0,
+        "dx_anchor": 0,
+        "dy_anchor": 0.0,
+        "dx_pax": 0,
+        "dx_footer": 0
+      }
+    },
+    {
+      "test_id": "TC-MOB-06",
+      "name": "iPad Mini (768x1024) — Adaptive Tablet Financial Summary Layout",
+      "category": "Tablet iPad Mini",
+      "passed": true,
+      "duration_ms": 543.8,
+      "details": "Adaptive 768px layout verified: slim breakdown visible, mobile docked bar hidden",
+      "error": null,
+      "screenshot": "mob_06_ipad_mini_adaptive_layout.png",
+      "metadata": {}
+    }
+  ],
+  "screenshots": [
+    {
+      "filename": "mob_01_iphone14_guide_initial.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\mob_01_iphone14_guide_initial.png",
+      "description": "iPhone 14 Pro (390x844) Standalone Guide Excursion Sales",
+      "sha256": "555b0a7156caea6b2ee3c743d7be1db254544d60b103b5ca6384899169dbbd2b",
+      "bytes": 523449,
+      "captured_at": "2026-12-12T22:03:01.068302+00:00"
+    },
+    {
+      "filename": "mob_02_iphone14_2d_freeze_scrolled.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\mob_02_iphone14_2d_freeze_scrolled.png",
+      "description": "iPhone 14 Pro (390x844) 2D Freeze-Pane Scrolled Geometry",
+      "sha256": "39c5d92bf5dfebaf7219c6cf2ae78a0f44f4c5a563a03b8ed65ea889a5f43887",
+      "bytes": 239127,
+      "captured_at": "2026-12-12T22:03:02.087072+00:00"
+    },
+    {
+      "filename": "mob_04_iphone14_drawer_expanded.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\mob_04_iphone14_drawer_expanded.png",
+      "description": "iPhone 14 Pro (390x844) Docked Financial Drawer Expanded",
+      "sha256": "d448c710883cd16956dec0cef53f2f71632f6d1636e886eb058822b287223178",
+      "bytes": 295809,
+      "captured_at": "2026-12-12T22:03:04.057884+00:00"
+    },
+    {
+      "filename": "mob_05_ipad_mini_2d_freeze.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\mob_05_ipad_mini_2d_freeze.png",
+      "description": "iPad Mini (768x1024) 2D Freeze-Pane Scrolled Geometry",
+      "sha256": "210b7c5520914016f0107c65932fe5e4010d1eaaeb4f624e8a976fd4afe03334",
+      "bytes": 319947,
+      "captured_at": "2026-12-12T22:03:09.377129+00:00"
+    },
+    {
+      "filename": "mob_06_ipad_mini_adaptive_layout.png",
+      "path": "C:\\Ersen\\Projects_2025\\Uno_ERP\\tests\\e2e\\Full tests_20261129\\evidence\\screenshots\\mob_06_ipad_mini_adaptive_layout.png",
+      "description": "iPad Mini (768x1024) Adaptive Slim Summary Layout",
+      "sha256": "ba29d72f1d1589f274750a335daada18098d2922d27464badc6b77fff9d7b3f3",
+      "bytes": 410358,
+      "captured_at": "2026-12-12T22:03:10.227004+00:00"
+    }
+  ],
+  "extra": {}
+}

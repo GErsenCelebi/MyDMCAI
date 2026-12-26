@@ -1,0 +1,49 @@
+name: UNO ERP CI & E2E Quality Gate
+
+on:
+  push:
+    branches: [ main, master, feature/modernization ]
+  pull_request:
+    branches: [ main, master, feature/modernization ]
+
+jobs:
+  backend-xunit-benchmarks:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+      - name: Run Backend Build & Full xUnit Suite (incl. #64 QuantumAI 160-case & #157 SecOps)
+        run: dotnet test Uno_API/Uno_API.Tests/Uno_API.Tests.csproj -p:BuildUnoCrmOnBuild=false --verbosity normal
+
+  frontend-typecheck-and-static-build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install CRM Dependencies
+        working-directory: Uno_CRM
+        run: npm ci
+      - name: TypeScript Strict Check
+        working-directory: Uno_CRM
+        run: npx tsc --noEmit --ignoreDeprecations 6.0
+      - name: Next.js Static Export Build
+        working-directory: Uno_CRM
+        env:
+          NEXT_BUILD: 'true'
+        run: npm run build
+
+  e2e-regression-gate:
+    needs: [backend-xunit-benchmarks, frontend-typecheck-and-static-build]
+    runs-on: windows-latest
+    if: github.event_name == 'push'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Run Automated Pipeline Script (includes #43 Tour-Centric E2E & Quality Gate)
+        run: pwsh -File scripts/run_ci_pipeline.ps1 -Mode QuickVerify

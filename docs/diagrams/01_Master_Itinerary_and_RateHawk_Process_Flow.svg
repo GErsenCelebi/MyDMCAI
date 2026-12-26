@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1060" width="1600" height="1060" font-family="Segoe UI, Inter, Arial, sans-serif">
+  <defs>
+    <marker id="arrBlue" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#2563EB"/></marker>
+    <marker id="arrCyan" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#0891B2"/></marker>
+    <marker id="arrPurple" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#7C3AED"/></marker>
+    <marker id="arrGreen" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#059669"/></marker>
+    <marker id="arrDark" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0,0 L0,6 L9,3 z" fill="#334155"/></marker>
+  </defs>
+  <rect width="1600" height="1060" fill="#F8FAFC"/>
+  <rect x="20" y="16" width="1560" height="74" rx="14" fill="#0F172A"/>
+  <text x="44" y="47" fill="#FFFFFF" font-size="21" font-weight="700">UNO ERP v2.5 — Itinerary Generation, DataForSEO / Master-Data Soft-Booking &amp; Co-Pilot Existing-Itinerary Process Flows</text>
+  <text x="44" y="73" fill="#38BDF8" font-size="13">@NebukadnezzarTeam &amp; @Enterprise-DAI  •  4 Separate Lanes: Manual (A) | EU Soft-Booking Wizard (B) | AI Co-Pilot New (C) | Existing Itinerary W/X/Y/Z (D)</text>
+
+  <!-- Decision Diamond -->
+  <polygon points="800,104 1030,144 800,184 570,144" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5"/>
+  <text x="800" y="141" text-anchor="middle" fill="#78350F" font-size="14" font-weight="700">START: Which Itinerary / RateHawk Flow Do You Need?</text>
+  <text x="800" y="160" text-anchor="middle" fill="#92400E" font-size="11">All Soft-Booking &amp; Itinerary Paths Carry €0.00 Financial / Cancellation Liability</text>
+
+  <!-- Lane A -->
+  <rect x="24" y="210" width="370" height="610" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="2"/>
+  <rect x="24" y="210" width="370" height="46" rx="14" fill="#1D4ED8"/>
+  <text x="40" y="232" fill="#FFFFFF" font-size="14" font-weight="700">LANE A: Manual / Preset Builder</text>
+  <text x="40" y="248" fill="#DBEAFE" font-size="11">Static brochure / manual costs (No External Hotel API call)</text>
+  <rect x="40" y="274" width="338" height="115" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="54" y="298" fill="#1E3A8A" font-size="13" font-weight="700">A1. Project -&gt; Itineraries -&gt; [+ Add Itinerary]</text>
+  <text x="54" y="320" fill="#334155" font-size="11.5">• Pick blank N-day schedule OR 1 of 3 Presets</text>
+  <text x="54" y="338" fill="#334155" font-size="11.5">  (BVP 8D/7N, VSP 7D/6N, Prague-Vienna 5D/4N)</text>
+  <text x="54" y="356" fill="#334155" font-size="11.5">• Edit Day 1..N Cities, Meals, Driving Hours</text>
+  <rect x="40" y="412" width="338" height="115" rx="10" fill="#FFFFFF" stroke="#93C5FD" stroke-width="1.5"/>
+  <text x="54" y="436" fill="#1E3A8A" font-size="13" font-weight="700">A2. Manual Cost, Sell &amp; Margin Entry</text>
+  <text x="54" y="458" fill="#334155" font-size="11.5">• Enter Target Pax, Est. Cost/Pax &amp; Sell/Pax (€)</text>
+  <text x="54" y="476" fill="#334155" font-size="11.5">• Auto-computes Target Margin % &amp; Volume</text>
+  <text x="54" y="496" fill="#047857" font-size="11.5" font-weight="700">✓ Saves to ProjectItineraries (Can price later in Lane D)</text>
+
+  <!-- Lane B -->
+  <rect x="414" y="210" width="380" height="610" rx="14" fill="#ECFEFF" stroke="#0891B2" stroke-width="2.5"/>
+  <rect x="414" y="210" width="380" height="46" rx="14" fill="#0E7490"/>
+  <text x="430" y="232" fill="#FFFFFF" font-size="14" font-weight="700">LANE B: EU Soft-Booking Wizard (RECOMMENDED)</text>
+  <text x="430" y="248" fill="#CFFAFE" font-size="11">New EU Route + 3x(3★ &amp; 4★) DataForSEO Live Google Hotels OR Master Data</text>
+  <rect x="430" y="274" width="348" height="110" rx="10" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="444" y="298" fill="#155E75" font-size="13" font-weight="700">B1. Open [🏨 EU Soft-Booking (DataForSEO / Master Data)]</text>
+  <text x="444" y="318" fill="#334155" font-size="11.5">• From Project -&gt; Itineraries Tab button OR</text>
+  <text x="444" y="336" fill="#334155" font-size="11.5">• From Uno Smart Agent [🏨 EU Soft-Booking Matrix] pill</text>
+  <text x="444" y="354" fill="#334155" font-size="11.5">• Enter prompt: e.g. "Andalusia 5N min 3 cities 36 pax"</text>
+  <rect x="430" y="404" width="348" height="175" rx="10" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="444" y="428" fill="#155E75" font-size="13" font-weight="700">B2. Stage 1 — Confirm Daily EU Cities &amp; Split</text>
+  <text x="444" y="448" fill="#334155" font-size="11.5">• 20 EU Corridors / 350+ Cities + EC 561/2006 rest stops</text>
+  <text x="444" y="466" fill="#334155" font-size="11.5">• Edit stops/nights, Open-Jaw ⇄ Loop, Shoulder/Peak</text>
+  <text x="444" y="484" fill="#334155" font-size="11.5">• Statistical Split: 78% DBL / 16% TPL / 6% SGL</text>
+  <text x="444" y="502" fill="#334155" font-size="11.5">  (36 Pax = 14 DBL + 2 TPL + 2 SGL = 18 Rooms)</text>
+  <text x="444" y="522" fill="#B45309" font-size="11.5" font-weight="700">⏸ Choose [x] Master Data Only OR [ ] Live DataForSEO until you confirm cities!</text>
+  <rect x="430" y="598" width="348" height="202" rx="10" fill="#FFFFFF" stroke="#67E8F9" stroke-width="1.5"/>
+  <text x="444" y="622" fill="#155E75" font-size="13" font-weight="700">B3. Stage 2 — 3x(3★ &amp; 4★) Dual-Pricing &amp; Save</text>
+  <text x="444" y="642" fill="#334155" font-size="11.5">• Master Data [dbo].[Hotels] OR DataForSEO Google Hotels (24h cached)</text>
+  <text x="444" y="660" fill="#334155" font-size="11.5">• Elastic 0-TPL Fallback: 1 TPL -&gt; 1 DBL + 1 SGL (+2 rms)</text>
+  <text x="444" y="678" fill="#334155" font-size="11.5">• 6 Cards: Best-Value, Balanced, Superior (3★ &amp; 4★)</text>
+  <text x="444" y="696" fill="#334155" font-size="11.5">• Shows Blended €/Room/Night AND €/Pax/Night</text>
+  <text x="444" y="718" fill="#047857" font-size="11.5" font-weight="700">✓ 1-Click Save Snapshot -&gt; €0 Wallet / 0 Penalty Risk!</text>
+
+  <!-- Lane C -->
+  <rect x="814" y="210" width="370" height="610" rx="14" fill="#F5F3FF" stroke="#7C3AED" stroke-width="2"/>
+  <rect x="814" y="210" width="370" height="46" rx="14" fill="#6D28D9"/>
+  <text x="830" y="232" fill="#FFFFFF" font-size="14" font-weight="700">LANE C: AI Co-Pilot New Itinerary</text>
+  <text x="830" y="248" fill="#EDE9FE" font-size="11">Chat Prompt or Client RFP (.pdf / .docx / .msg) Upload</text>
+  <rect x="830" y="274" width="338" height="130" rx="10" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="844" y="298" fill="#5B21B6" font-size="13" font-weight="700">C1. Chat Prompt or 📎 RFP File Ingestion</text>
+  <text x="844" y="318" fill="#334155" font-size="11.5">• Open Uno Smart Agent -&gt; [Itinerary] Mode</text>
+  <text x="844" y="336" fill="#334155" font-size="11.5">• Click [✨ Design New] or [⚡ Dual-Tier Quote]</text>
+  <text x="844" y="354" fill="#334155" font-size="11.5">• Or attach Client RFP (.docx/.pdf/.msg/.eml)</text>
+  <rect x="830" y="424" width="338" height="165" rx="10" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="844" y="448" fill="#5B21B6" font-size="13" font-weight="700">C2. Full Package Grounding (Hotels + Ground)</text>
+  <text x="844" y="468" fill="#334155" font-size="11.5">• Recalls learned route in &lt;15ms ([dbo].[AiVectorIndex])</text>
+  <text x="844" y="486" fill="#334155" font-size="11.5">• Combines DataForSEO / Master Data 3★ &amp; 4★ hotels + Master Data</text>
+  <text x="844" y="504" fill="#334155" font-size="11.5">  Coach dailyRate + Guide rates + City Taxes</text>
+  <text x="844" y="524" fill="#5B21B6" font-size="11.5" font-weight="700">• Or launch [🏨 EU Soft-Booking Matrix] inside chat</text>
+  <rect x="830" y="608" width="338" height="125" rx="10" fill="#FFFFFF" stroke="#C4B5FD" stroke-width="1.5"/>
+  <text x="844" y="632" fill="#5B21B6" font-size="13" font-weight="700">C3. Save 3★ or 4★ Proposal to Project</text>
+  <text x="844" y="652" fill="#334155" font-size="11.5">• Review Day-by-Day plan &amp; Cost/Sell/Margin table</text>
+  <text x="844" y="670" fill="#334155" font-size="11.5">• Click Save to Project (POST SaveItineraryVariant)</text>
+  <text x="844" y="692" fill="#047857" font-size="11.5" font-weight="700">✓ Stored in ProjectItineraries (€0.00 Liability)</text>
+
+  <!-- Lane D -->
+  <rect x="1204" y="210" width="372" height="610" rx="14" fill="#ECFDF5" stroke="#059669" stroke-width="2"/>
+  <rect x="1204" y="210" width="372" height="46" rx="14" fill="#047857"/>
+  <text x="1220" y="232" fill="#FFFFFF" font-size="14" font-weight="700">LANE D: Existing Itinerary -&gt; W / X / Y / Z</text>
+  <text x="1220" y="248" fill="#D1FAE5" font-size="11">All Co-Pilot &amp; UI Actions on an Existing Itinerary</text>
+  <rect x="1220" y="270" width="340" height="120" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="1234" y="292" fill="#065F46" font-size="12.5" font-weight="700">Option W: Clone Variant &amp; Re-Quote Matrix</text>
+  <text x="1234" y="312" fill="#334155" font-size="11">• Click [Duplicate] (-V2 Draft) -&gt; run Soft-Booking Wizard</text>
+  <text x="1234" y="330" fill="#334155" font-size="11">  with new Pax/Season to compare V1 vs V2 hotel prices.</text>
+  <rect x="1220" y="402" width="340" height="120" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="1234" y="424" fill="#065F46" font-size="12.5" font-weight="700">Option X: Co-Pilot [🔄 Regenerate Current Tour]</text>
+  <text x="1234" y="444" fill="#334155" font-size="11">• Re-prices existing itinerary for new Pax, Dates or</text>
+  <text x="1234" y="462" fill="#334155" font-size="11">  Target Margin % with fresh DataForSEO + Master Data.</text>
+  <rect x="1220" y="534" width="340" height="130" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="1234" y="556" fill="#065F46" font-size="12.5" font-weight="700">Option Y: Co-Pilot [📅 Update Day] / [➖ Remove Day]</text>
+  <text x="1234" y="576" fill="#334155" font-size="11">• Swap Day K city/hotel/excursion or remove/extend days;</text>
+  <text x="1234" y="594" fill="#334155" font-size="11">  re-validates EC 561/2006 driving hours &amp; night sum.</text>
+  <rect x="1220" y="676" width="340" height="124" rx="10" fill="#FFFFFF" stroke="#6EE7B7" stroke-width="1.5"/>
+  <text x="1234" y="698" fill="#065F46" font-size="12.5" font-weight="700">Option Z: Instantiate Operational Tour</text>
+  <text x="1234" y="718" fill="#334155" font-size="11">• POST /instantiate-tour or [🚀 Publish Itinerary]</text>
+  <text x="1234" y="736" fill="#047857" font-size="11" font-weight="700">✓ Spawns Tour + Quoted Services (Still €0 charge!)</text>
+
+  <!-- Bottom Lifecycle Bar -->
+  <rect x="24" y="846" width="1552" height="194" rx="14" fill="#F1F5F9" stroke="#475569" stroke-width="2"/>
+  <text x="44" y="872" fill="#0F172A" font-size="15" font-weight="700">DOWNSTREAM TOUR LIFECYCLE: Zero-Risk Soft-Booking Snapshot  ──&gt;  Operational Tour  ──&gt;  Safety-Locked Hard-Booking</text>
+  <rect x="44" y="888" width="460" height="132" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="60" y="914" fill="#0F172A" font-size="13" font-weight="700">1. Stored ProjectItinerary (Planning Stage)</text>
+  <text x="60" y="936" fill="#334155" font-size="11.5">• Daily EU Route + Statistical DBL/TPL/SGL + 3★/4★ Prices</text>
+  <text x="60" y="956" fill="#334155" font-size="11.5">• Print PDF Proposal • Set Primary • Send to Lane D (W/X/Y/Z)</text>
+  <text x="60" y="980" fill="#047857" font-size="12" font-weight="700">✓ €0.00 Wallet • 0 Holds • 0 Cancellation Penalty</text>
+
+  <rect x="554" y="888" width="460" height="132" rx="10" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5"/>
+  <text x="570" y="914" fill="#0F172A" font-size="13" font-weight="700">2. Operational Tour (Tab 3: Tour Services = Quoted)</text>
+  <text x="570" y="936" fill="#334155" font-size="11.5">• Created via Option Z (Instantiate Tour from Itinerary)</text>
+  <text x="570" y="956" fill="#334155" font-size="11.5">• Provisions Google Drive Import/Invoice folders &amp; Base Fee</text>
+  <text x="570" y="980" fill="#0284C7" font-size="12" font-weight="700">✓ Upload Passenger Rooming List before Hard-Booking</text>
+
+  <rect x="1064" y="888" width="490" height="132" rx="10" fill="#FEF2F2" stroke="#EF4444" stroke-width="1.8"/>
+  <text x="1080" y="914" fill="#991B1B" font-size="13" font-weight="700">3. RateHawk Live Hard-Booking (Flag: RateHawkLiveHardBooking)</text>
+  <text x="1080" y="936" fill="#7F1D1D" font-size="11.5">• DEFAULT = OFF (HTTP 403 Safety Lock — Dry-Run Preview Only)</text>
+  <text x="1080" y="956" fill="#334155" font-size="11.5">• When Admin unlocks ON: prebook -&gt; form -&gt; finish -&gt; Voucher PDF</text>
+  <text x="1080" y="980" fill="#B45309" font-size="12" font-weight="700">⚠ Enforces 5-Day Cancellation Guard &amp; Cash-Flow AP Accrual</text>
+
+  <!-- Connector Arrows -->
+  <path d="M570,144 L209,144 L209,206" fill="none" stroke="#2563EB" stroke-width="2.5" marker-end="url(#arrBlue)"/>
+  <path d="M680,164 L604,164 L604,206" fill="none" stroke="#0891B2" stroke-width="2.5" marker-end="url(#arrCyan)"/>
+  <path d="M920,164 L999,164 L999,206" fill="none" stroke="#7C3AED" stroke-width="2.5" marker-end="url(#arrPurple)"/>
+  <path d="M1030,144 L1390,144 L1390,206" fill="none" stroke="#059669" stroke-width="2.5" marker-end="url(#arrGreen)"/>
+  <line x1="504" y1="954" x2="550" y2="954" stroke="#334155" stroke-width="2.5" marker-end="url(#arrDark)"/>
+  <line x1="1014" y1="954" x2="1060" y2="954" stroke="#334155" stroke-width="2.5" marker-end="url(#arrDark)"/>
+</svg>

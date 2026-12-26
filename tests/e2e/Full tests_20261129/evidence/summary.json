@@ -1,0 +1,73 @@
+{
+  "suite_name": "Full tests_20261129",
+  "baseline_version": "29112026",
+  "git_commit": "a35cf26",
+  "target_base_url": "http://localhost:8001",
+  "started_at": "2026-12-12T22:00:28.568135+00:00",
+  "finished_at": "2026-12-12T22:03:14.015684+00:00",
+  "total_duration_seconds": 165.45,
+  "total_cases": 179,
+  "total_passed": 179,
+  "total_failed": 0,
+  "pass_rate_pct": 100.0,
+  "all_passed": true,
+  "partitions": [
+    {
+      "partition_id": "P1",
+      "partition_name": "API Contract, Invariants & SecOps/RBAC Matrix",
+      "total": 45,
+      "passed": 45,
+      "failed": 0,
+      "duration_seconds": 4.12,
+      "screenshots": 0
+    },
+    {
+      "partition_id": "P2",
+      "partition_name": "Full UI Screens & Interactive Workflows (Playwright Chrome)",
+      "total": 35,
+      "passed": 35,
+      "failed": 0,
+      "duration_seconds": 143.46,
+      "screenshots": 38
+    },
+    {
+      "partition_id": "P3",
+      "partition_name": "Mobile Guide Excursion Sales & Responsive Viewports",
+      "total": 6,
+      "passed": 6,
+      "failed": 0,
+      "duration_seconds": 14.06,
+      "screenshots": 5
+    },
+    {
+      "partition_id": "P4",
+      "partition_name": "Backend xUnit Suite (Uno_API.Tests)",
+      "total": 93,
+      "passed": 93,
+      "failed": 0,
+      "duration_seconds": 3.44,
+      "screenshots": 0
+    }
+  ],
+  "integrity": {
+    "passed": true,
+    "verified_json_files": {
+      "partition_01_api_security.json": 19430,
+      "partition_02_ui_workflows.json": 31096,
+      "partition_03_mobile_responsive.json": 5978,
+      "partition_04_backend_xunit.json": 35586
+    },
+    "total_screenshots": 43,
+    "unique_sha256_count": 43,
+    "duplicate_hashes": [],
+    "small_files": [],
+    "db_hygiene": {
+      "deleted_minute_buckets": 0,
+      "deleted_sessions": 0,
+      "remaining_minute_buckets": 0,
+      "remaining_sessions": 0,
+      "remaining_qa_users": 0
+    },
+    "errors": []
+  }
+}

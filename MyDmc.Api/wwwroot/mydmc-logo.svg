@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="mydmcBg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2563EB"/>
+      <stop offset="55%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#0EA5E9"/>
+    </linearGradient>
+    <linearGradient id="mydmcRing" x1="12" y1="12" x2="52" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="100%" stop-color="#BAE6FD"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#mydmcBg)"/>
+  <circle cx="32" cy="32" r="17" stroke="url(#mydmcRing)" stroke-width="2.5" opacity="0.9"/>
+  <ellipse cx="32" cy="32" rx="8.5" ry="17" stroke="url(#mydmcRing)" stroke-width="2" opacity="0.85"/>
+  <path d="M16 32H48" stroke="url(#mydmcRing)" stroke-width="2" opacity="0.8"/>
+  <path d="M32 17L36.5 29.5L49 32L36.5 34.5L32 47L27.5 34.5L15 32L27.5 29.5L32 17Z" fill="#FFFFFF" opacity="0.95"/>
+  <circle cx="32" cy="32" r="3" fill="#2563EB"/>
+</svg>

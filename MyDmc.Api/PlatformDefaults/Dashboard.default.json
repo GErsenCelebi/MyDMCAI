@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "widgets": [
+    { "key": "STATUS_FUNNEL", "title": "Tour & Project Status Funnel", "enabled": true, "order": 1, "roles": ["Administrator", "Manager", "Accountant", "TourAdmin"] },
+    { "key": "STAGE_REVENUE_ROLLUP", "title": "Committed Revenue & Cost Rollup", "enabled": true, "order": 2, "roles": ["Administrator", "Manager", "Accountant"] },
+    { "key": "BLOCKED_TRANSITIONS_QUEUE", "title": "Blocked Transition Guard Queue", "enabled": true, "order": 3, "roles": ["Administrator", "Manager", "TourAdmin"] },
+    { "key": "UPCOMING_SLA_DEADLINES", "title": "Upcoming SLA Warning Radar", "enabled": true, "order": 4, "roles": ["Administrator", "Manager", "TourAdmin"] },
+    { "key": "CASHFLOW_30_60_90", "title": "30 / 60 / 90-Day Liquidity Strip", "enabled": true, "order": 5, "roles": ["Administrator", "Accountant", "Manager"] },
+    { "key": "GANTT_TIMELINE", "title": "Active Tour Gantt Timeline", "enabled": true, "order": 6, "roles": ["Administrator", "Manager", "TourAdmin"] }
+  ]
+}

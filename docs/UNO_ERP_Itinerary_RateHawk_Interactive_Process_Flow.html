@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>UNO ERP v2.5 — Interactive Itinerary &amp; DataForSEO / Master-Data Soft-Booking Process Flow</title>
+  <style>
+    :root { --bg: #0b1120; --card: #111827; --border: #1f2937; --text: #f8fafc; --muted: #94a3b8; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', Inter, system-ui, sans-serif; }
+    body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); }
+    .header { background: linear-gradient(135deg, #0f172a, #1e1b4b); border: 1px solid #334155; border-radius: 16px; padding: 20px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 16px; }
+    .header h1 { margin: 0; font-size: 22px; }
+    .header p { margin: 6px 0 0; color: #38bdf8; font-size: 13px; }
+    .badge-safe { background: rgba(16,185,129,0.15); border: 1px solid #10b981; color: #6ee7b7; padding: 8px 14px; border-radius: 12px; font-size: 12px; font-weight: 700; }
+    .tabs { display: flex; gap: 10px; margin: 20px 0; flex-wrap: wrap; }
+    .tab { padding: 10px 18px; border-radius: 12px; border: 1px solid #334155; background: #1e293b; color: #cbd5e1; font-weight: 700; font-size: 13px; cursor: pointer; transition: 0.15s; }
+    .tab.active, .tab:hover { background: #0284c7; color: #fff; border-color: #38bdf8; }
+    .diagram-box { background: #fff; border-radius: 16px; padding: 14px; overflow-x: auto; box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+    .diagram-box img { width: 100%; height: auto; display: block; border-radius: 10px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; margin-top: 22px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h3 { margin: 0 0 8px; font-size: 15px; color: #38bdf8; }
+    .card p, .card li { font-size: 13px; color: #cbd5e1; line-height: 1.55; }
+    .card ul { padding-left: 18px; margin: 8px 0 0; }
+    .pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; margin-bottom: 8px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>UNO ERP v2.5 — Itinerary Generation &amp; DataForSEO / Master-Data Soft-Booking Process Flows</h1>
+      <p>@NebukadnezzarTeam &amp; @Enterprise-DAI • Click between Diagram 1 (Master 4-Lane Decision Map) &amp; Diagram 2 (Existing Itinerary W/X/Y/Z Deep-Dive)</p>
+    </div>
+    <div class="badge-safe">🛡️ Soft-Booking = €0.00 Liability • Hard-Booking Safety Lock = OFF by Default</div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="showTab(1, this)">1. Master 4-Lane Decision Diagram (Manual vs. Wizard vs. Co-Pilot vs. Existing)</button>
+    <button class="tab" onclick="showTab(2, this)">2. Existing Itinerary Transformations (W / X / Y / Z) &amp; DataForSEO &amp; Master-Data Dual-Pricing Engine</button>
+    <button class="tab" onclick="showTab(3, this)">3. Scalable Vector SVG View</button>
+  </div>
+
+  <div class="diagram-box" id="view1">
+    <img src="diagrams/01_Master_Itinerary_and_RateHawk_Process_Flow.png" alt="Master 4-Lane Itinerary and DataForSEO / Master-Data Soft-Booking Process Flow" />
+  </div>
+  <div class="diagram-box" id="view2" style="display:none;">
+    <img src="diagrams/02_Existing_Itinerary_Copilot_Transformations_and_RateHawk_Engine.png" alt="Existing Itinerary Co-Pilot Transformations W/X/Y/Z" />
+  </div>
+  <div class="diagram-box" id="view3" style="display:none;">
+    <img src="diagrams/01_Master_Itinerary_and_RateHawk_Process_Flow.svg" alt="Vector SVG Master Process Flow" />
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <span class="pill" style="background:#1e3a8a;color:#93c5fd;">LANE A • Manual / Preset</span>
+      <h3>When to Pick [+ Add Itinerary]</h3>
+      <ul>
+        <li>You already have negotiated offline prices and don't need RateHawk hotel quotes.</li>
+        <li>Pick blank schedule or 1 of 3 presets (BVP 8D, VSP 7D, Prague-Vienna 5D).</li>
+        <li>Can always be upgraded with DataForSEO / Master Data prices later via Lane D!</li>
+      </ul>
+    </div>
+    <div class="card" style="border-color:#06b6d4;">
+      <span class="pill" style="background:#155e75;color:#67e8f9;">LANE B • RECOMMENDED FOR SOFT-BOOKING</span>
+      <h3>When to Pick [🏨 EU Soft-Booking Matrix (DataForSEO / Master Data)]</h3>
+      <ul>
+        <li>Best choice for a <strong>new European route + confirmed hotel availability &amp; optimum prices</strong> for e.g. 36 Pax.</li>
+        <li><strong>Stage 1:</strong> Edit day-by-day EU cities (20 regions), Open-Jaw/Loop, Season &amp; 78/16/6 DBL/TPL/SGL split.</li>
+        <li><strong>Stage 2:</strong> Compare 3×(3★ &amp; 4★) cards with <strong>€/Room/Night + €/Pax/Night</strong> (and Elastic 0-TPL fallback) &amp; save with €0 risk.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill" style="background:#4c1d95;color:#ddd6fe;">LANE C • AI Co-Pilot New Itinerary</span>
+      <h3>When to Pick Uno Smart Agent Chat / 📎 RFP</h3>
+      <ul>
+        <li>You have a <strong>Client Email or RFP (.pdf, .docx, .msg, .eml)</strong> or want a full package (Hotels + Coach dailyRate + Guide + Excursions + Margin %).</li>
+        <li>Open Uno Smart Agent → <strong>Itinerary</strong> tab → attach file or click <em>✨ Design New Itinerary</em>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="pill" style="background:#064e3b;color:#6ee7b7;">LANE D • Existing Itinerary → W / X / Y / Z</span>
+      <h3>What Co-Pilot Can Do on an Existing Itinerary</h3>
+      <ul>
+        <li><strong>W (Fork &amp; Re-Quote):</strong> Duplicate (-V2) &amp; run Soft-Booking Matrix for new Pax/Season.</li>
+        <li><strong>X (Regenerate):</strong> Refresh live RateHawk + Master Data rates for updated Pax/Dates/Margin.</li>
+        <li><strong>Y (Day Surgery):</strong> Update Day K city/hotel/excursion or Remove Day &amp; re-validate EC 561/2006.</li>
+        <li><strong>Z (To Tour):</strong> Instantiate Operational Tour (Quoted services, €0 charge until Hard-Booking unlocked).</li>
+      </ul>
+    </div>
+  </div>
+
+  <script>
+    function showTab(n, btn) {
+      document.getElementById('view1').style.display = n === 1 ? 'block' : 'none';
+      document.getElementById('view2').style.display = n === 2 ? 'block' : 'none';
+      document.getElementById('view3').style.display = n === 3 ? 'block' : 'none';
+      document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+    }
+  </script>
+</body>
+</html>

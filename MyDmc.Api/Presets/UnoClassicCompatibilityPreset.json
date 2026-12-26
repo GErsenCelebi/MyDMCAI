@@ -1,0 +1,97 @@
+{
+  "presetKey": "UnoClassicCompatibilityPreset",
+  "version": 1,
+  "tenantSlug": "uno-dmc",
+  "tenantDisplayName": "Uno DMC Czechia",
+  "isUnoClassic": true,
+  "defaultCurrency": "EUR",
+  "defaultTimezone": "Europe/Prague",
+  "defaultLocale": "en",
+  "guideCommissionDefaultPct": 10.0,
+  "branding": {
+    "appTitle": "Uno DMC — MyDMC.ai",
+    "brandName": "Uno DMC",
+    "subtitle": "Travel Operations & DMC Management",
+    "logoUrl": "/logo.png",
+    "primaryColor": "#2563eb",
+    "accentColor": "#0ea5e9",
+    "sidebarBg": "#0f172a",
+    "isUnoClassic": true
+  },
+  "tourStatuses": [
+    { "id": 1, "code": "DRAFT", "name": "Draft", "orderIndex": 1, "semanticStage": "PRE_SALES", "color": "#64748b" },
+    { "id": 2, "code": "PROPOSAL", "name": "Proposal", "orderIndex": 2, "semanticStage": "QUOTED", "color": "#3b82f6" },
+    { "id": 3, "code": "CONFIRMED", "name": "Confirmed", "orderIndex": 3, "semanticStage": "COMMITTED", "color": "#10b981" },
+    { "id": 4, "code": "IN_PROGRESS", "name": "In Progress", "orderIndex": 4, "semanticStage": "OPERATING", "color": "#f59e0b" },
+    { "id": 5, "code": "COMPLETED", "name": "Completed", "orderIndex": 5, "semanticStage": "CLOSED", "color": "#6366f1" },
+    { "id": 6, "code": "CANCELLED", "name": "Cancelled", "orderIndex": 6, "semanticStage": "CANCELLED", "color": "#ef4444" }
+  ],
+  "projectStatuses": [
+    { "id": 1, "code": "DRAFT", "name": "Draft", "orderIndex": 1, "semanticStage": "PRE_SALES" },
+    { "id": 2, "code": "PLANNING", "name": "Planning", "orderIndex": 2, "semanticStage": "QUOTED" },
+    { "id": 3, "code": "ACTIVE", "name": "Active", "orderIndex": 3, "semanticStage": "COMMITTED" },
+    { "id": 4, "code": "ON_HOLD", "name": "On Hold", "orderIndex": 4, "semanticStage": "QUOTED" },
+    { "id": 5, "code": "COMPLETED", "name": "Completed", "orderIndex": 5, "semanticStage": "CLOSED" },
+    { "id": 6, "code": "CANCELLED", "name": "Cancelled", "orderIndex": 6, "semanticStage": "CANCELLED" }
+  ],
+  "checkpoints": [
+    { "key": "PROJECT_LINKED", "name": "Project Assigned", "targetStatusId": 2, "isMandatory": true },
+    { "key": "DATES_VALID", "name": "Arrival & End Dates Valid", "targetStatusId": 2, "isMandatory": true },
+    { "key": "HOTEL_BOOKED", "name": "Accommodation Reserved", "targetStatusId": 3, "isMandatory": true },
+    { "key": "COACH_ASSIGNED", "name": "Coach Transport Assigned", "targetStatusId": 3, "isMandatory": true },
+    { "key": "GUIDE_ASSIGNED", "name": "Guide Assigned", "targetStatusId": 3, "isMandatory": true },
+    { "key": "ROOMING_UPLOADED", "name": "Rooming List Uploaded", "targetStatusId": 3, "isMandatory": false },
+    { "key": "DEPOSIT_RECEIVED", "name": "Client Deposit Settled", "targetStatusId": 4, "isMandatory": false },
+    { "key": "DAILY_PLAN_READY", "name": "Daily Operating Plan Ready", "targetStatusId": 4, "isMandatory": false },
+    { "key": "SUPPLIER_RECONCILED", "name": "Supplier Costs Reconciled", "targetStatusId": 5, "isMandatory": true },
+    { "key": "ACCOUNTING_CLOSED", "name": "Accounting Closed", "targetStatusId": 5, "isMandatory": true }
+  ],
+  "serviceCategories": [
+    { "code": "ACCOMMODATION", "name": "Accommodation", "pricingBasis": "PER_ROOM_NIGHT" },
+    { "code": "COACH_TRANSPORT", "name": "Coach Transport", "pricingBasis": "FLAT_GROUP" },
+    { "code": "TRANSFER", "name": "Airport Transfer", "pricingBasis": "FLAT_GROUP" },
+    { "code": "GUIDE", "name": "Tour Guide", "pricingBasis": "PER_DAY" },
+    { "code": "DRIVER", "name": "Driver", "pricingBasis": "PER_DAY" },
+    { "code": "RESTAURANT", "name": "Restaurant / Meals", "pricingBasis": "PER_PAX" },
+    { "code": "EXCURSION", "name": "Excursion", "pricingBasis": "PER_PAX" },
+    { "code": "INVOICED_FEE", "name": "Invoiced Fee", "pricingBasis": "PER_PAX" },
+    { "code": "ENTRANCE_TICKET", "name": "Entrance Ticket", "pricingBasis": "PER_PAX" },
+    { "code": "CITY_TAX", "name": "City Tax", "pricingBasis": "PER_PAX" },
+    { "code": "MISC", "name": "Miscellaneous", "pricingBasis": "FLAT_GROUP" }
+  ],
+  "corridors": [
+    "Central Europe (Prague - Vienna - Budapest)",
+    "Bavaria & Austria (Munich - Salzburg - Hallstatt)",
+    "Benelux & Paris",
+    "Balkans & Adriatic",
+    "Northern Italy & Switzerland"
+  ],
+  "dashboardKpis": [
+    "active_tours",
+    "total_pax",
+    "estimated_revenue",
+    "supplier_costs",
+    "gross_margin",
+    "cash_balance"
+  ],
+  "featureFlags": {
+    "Accounting.PohodaXmlAdapter": true,
+    "Sourcing.DataForSeoSoftBooking": true,
+    "Sourcing.RateHawkLiveHardBooking": false,
+    "Finance.CashFlowAndTreasury30_60_90": true,
+    "Finance.WhatIfScenarioSimulator": true
+  },
+  "navigation": [
+    { "key": "dashboard", "label": "Dashboard", "href": "/dashboard" },
+    { "key": "executive", "label": "Executive KPI", "href": "/dashboard/executive" },
+    { "key": "projects", "label": "Projects", "href": "/projects" },
+    { "key": "tours", "label": "Tours", "href": "/tours" },
+    { "key": "tour-calendar", "label": "Tour Calendar", "href": "/tour-calendar" },
+    { "key": "bookings", "label": "Bookings", "href": "/bookings" },
+    { "key": "finance", "label": "Finance", "href": "/finance" },
+    { "key": "master-data", "label": "Master Data", "href": "/master-data" },
+    { "key": "reports", "label": "Reports", "href": "/reports" },
+    { "key": "audit-logs", "label": "Audit Logs", "href": "/audit-logs" },
+    { "key": "settings", "label": "Settings", "href": "/settings" }
+  ]
+}

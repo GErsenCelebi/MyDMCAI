@@ -1,0 +1,950 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Uno-DMC — Midnight Velvet &amp; Champagne | Master-Detail Destination Studio</title>
+  <meta name="description" content="Precision European Destination Management &amp; Private Concierge in Uno-DMC's signature midnight navy and champagne palette." />
+  <link rel="icon" type="image/png" href="./assets/uno-logo.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@300;400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070B14;
+      --bg-elev: #0E1525;
+      --card: #131C30;
+      --card-hi: #18233C;
+      --champ: #D4B475;
+      --champ-hi: #EAD29F;
+      --champ-line: rgba(212, 180, 117, 0.22);
+      --ivory: #F6F2EB;
+      --slate: #98A4BA;
+      --hairline: rgba(246, 242, 235, 0.09);
+      --serif: 'Cormorant Garamond', Georgia, serif;
+      --sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+      --max: 1360px;
+      --ease: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--ivory);
+      line-height: 1.65;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+    img { display: block; width: 100%; height: 100%; object-fit: cover; }
+    a { color: inherit; text-decoration: none; }
+    button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+
+    .container { width: 100%; max-width: var(--max); margin: 0 auto; padding: 0 40px; }
+    .mono { font-family: var(--mono); }
+    .eyebrow {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--champ);
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .eyebrow::before { content: ''; width: 22px; height: 1px; background: var(--champ); }
+
+    /* ── Header ── */
+    .header {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 100;
+      background: rgba(7, 11, 20, 0.90);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--hairline);
+    }
+    .header-inner {
+      max-width: var(--max);
+      margin: 0 auto;
+      padding: 0 40px;
+      height: 82px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+    }
+    .brand { display: flex; align-items: center; gap: 14px; }
+    .brand img {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      box-shadow: 0 0 0 1px rgba(212, 180, 117, 0.45);
+    }
+    .brand-name { font-family: var(--serif); font-size: 22px; font-weight: 500; letter-spacing: 0.14em; }
+    .brand-tag { display: block; font-family: var(--mono); font-size: 9px; letter-spacing: 0.2em; color: var(--champ); text-transform: uppercase; margin-top: 1px; }
+    .nav { display: flex; gap: 28px; }
+    .nav a { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--slate); transition: color 0.2s ease; }
+    .nav a:hover { color: var(--ivory); }
+    .h-actions { display: flex; gap: 12px; align-items: center; }
+    .btn-ghost-gold {
+      padding: 10px 18px;
+      border: 1px solid var(--champ-line);
+      color: var(--champ);
+      font-family: var(--mono);
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+    }
+    .btn-ghost-gold:hover { border-color: var(--champ); background: rgba(212, 180, 117, 0.12); color: var(--champ-hi); }
+    .btn-champ {
+      padding: 11px 22px;
+      background: var(--champ);
+      color: #070B14;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      transition: background 0.25s ease;
+    }
+    .btn-champ:hover { background: var(--champ-hi); }
+
+    /* ── Split-Detail Hero ── */
+    .hero {
+      position: relative;
+      min-height: calc(100vh - 82px);
+      margin-top: 82px;
+      display: flex;
+      align-items: center;
+      overflow: hidden;
+    }
+    .hero-bg { position: absolute; inset: 0; }
+    .hero-bg img {
+      filter: brightness(0.86) contrast(1.06);
+      transform: scale(1.03);
+      animation: pan 26s ease-in-out infinite alternate;
+    }
+    @keyframes pan { from { transform: scale(1.03); } to { transform: scale(1.1); } }
+    .hero-scrim {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 25%, rgba(19, 32, 64, 0.36) 0%, transparent 50%),
+        linear-gradient(90deg, rgba(7, 11, 20, 0.88) 0%, rgba(7, 11, 20, 0.54) 56%, rgba(7, 11, 20, 0.32) 100%),
+        linear-gradient(180deg, rgba(7, 11, 20, 0.22) 0%, rgba(7, 11, 20, 0.90) 100%);
+    }
+    .hero-grid {
+      position: relative;
+      z-index: 2;
+      max-width: var(--max);
+      width: 100%;
+      margin: 0 auto;
+      padding: 56px 40px;
+      display: grid;
+      grid-template-columns: 1.2fr 0.8fr;
+      gap: 56px;
+      align-items: center;
+    }
+    .hero-title {
+      font-family: var(--serif);
+      font-size: clamp(44px, 5vw, 72px);
+      font-weight: 400;
+      line-height: 1.04;
+      margin: 18px 0 22px;
+    }
+    .hero-title em { font-style: italic; color: var(--champ-hi); }
+    .hero-sub { font-size: 15.5px; font-weight: 300; color: rgba(246, 242, 235, 0.82); max-width: 540px; line-height: 1.75; margin-bottom: 34px; }
+    .hero-btns { display: flex; flex-wrap: wrap; gap: 14px; }
+    .btn-outline {
+      padding: 13px 28px;
+      border: 1px solid rgba(246, 242, 235, 0.34);
+      font-size: 11px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      transition: all 0.25s ease;
+    }
+    .btn-outline:hover { border-color: var(--champ); color: var(--champ-hi); }
+
+    /* Telemetry Hero Card */
+    .telemetry-card {
+      background: rgba(14, 21, 37, 0.84);
+      border: 1px solid var(--champ-line);
+      backdrop-filter: blur(14px);
+      padding: 28px 30px;
+    }
+    .tel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 18px;
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--champ);
+    }
+    .live-dot {
+      display: inline-block;
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #4ADE80;
+      margin-right: 7px;
+      box-shadow: 0 0 8px rgba(74, 222, 128, 0.65);
+    }
+    .tel-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 10px 0;
+      border-bottom: 1px solid rgba(246, 242, 235, 0.06);
+      font-size: 13px;
+    }
+    .tel-row span { color: var(--slate); }
+    .tel-row strong { font-family: var(--mono); font-size: 11.5px; color: var(--ivory); font-weight: 500; }
+    .tel-hubs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin: 18px 0 20px;
+    }
+    .hub-tag {
+      font-family: var(--mono);
+      font-size: 10px;
+      padding: 5px 9px;
+      border: 1px solid var(--champ-line);
+      background: rgba(212, 180, 117, 0.08);
+      color: var(--champ-hi);
+    }
+
+    /* ── Section Generic ── */
+    .section { padding: 104px 0; }
+    .section-elev { background: var(--bg-elev); border-top: 1px solid var(--hairline); border-bottom: 1px solid var(--hairline); }
+    .section-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      gap: 36px;
+      margin-bottom: 48px;
+    }
+    .section-title {
+      font-family: var(--serif);
+      font-size: clamp(34px, 4vw, 54px);
+      font-weight: 400;
+      line-height: 1.06;
+      margin-top: 12px;
+    }
+    .section-title em { font-style: italic; color: var(--champ); }
+    .section-note { max-width: 440px; font-size: 14px; color: var(--slate); line-height: 1.75; }
+
+    /* ── Interactive Master-Detail Destination Studio ── */
+    .studio {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 28px;
+      align-items: start;
+    }
+    .studio-list { display: flex; flex-direction: column; gap: 10px; }
+    .st-item {
+      text-align: left;
+      padding: 18px 20px;
+      background: var(--bg-elev);
+      border: 1px solid var(--hairline);
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      transition: all 0.25s ease;
+    }
+    .st-item:hover { border-color: var(--champ-line); background: var(--card); }
+    .st-item.active {
+      background: var(--card-hi);
+      border-color: var(--champ);
+    }
+    .st-num {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--champ);
+      width: 26px;
+      flex-shrink: 0;
+    }
+    .st-name { font-family: var(--serif); font-size: 22px; line-height: 1.1; color: var(--ivory); }
+    .st-meta { font-family: var(--mono); font-size: 10px; color: var(--slate); margin-top: 4px; letter-spacing: 0.08em; }
+
+    .dossier-card {
+      background: var(--card);
+      border: 1px solid var(--champ-line);
+      overflow: hidden;
+    }
+    .dossier-hero {
+      position: relative;
+      height: 310px;
+      overflow: hidden;
+    }
+    .dossier-hero::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(19, 28, 48, 0.1) 0%, rgba(19, 28, 48, 0.92) 100%);
+    }
+    .dossier-hero-text {
+      position: absolute;
+      inset: auto 34px 24px 34px;
+      z-index: 2;
+    }
+    .dossier-hero-text h3 {
+      font-family: var(--serif);
+      font-size: 40px;
+      font-weight: 400;
+      line-height: 1.05;
+      margin-top: 8px;
+    }
+    .dossier-body { padding: 30px 34px 34px; }
+    .route-nodes {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      padding: 12px 16px;
+      background: var(--bg-elev);
+      border: 1px solid var(--hairline);
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--champ-hi);
+      margin-bottom: 22px;
+    }
+    .route-nodes span.arr { color: var(--slate); }
+    .spec-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .sg-box {
+      padding: 14px 16px;
+      background: rgba(7, 11, 20, 0.55);
+      border: 1px solid var(--hairline);
+    }
+    .sg-box label {
+      display: block;
+      font-family: var(--mono);
+      font-size: 9.5px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--champ);
+      margin-bottom: 4px;
+    }
+    .sg-box strong { font-size: 12.5px; font-weight: 500; color: var(--ivory); }
+    .exc-list {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 18px;
+      margin-bottom: 26px;
+    }
+    .exc-item {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 13px;
+    }
+    .exc-code {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      color: var(--champ);
+      border: 1px solid var(--champ-line);
+      padding: 3px 7px;
+      white-space: nowrap;
+    }
+    .dossier-actions { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; }
+
+    /* ── 4-Column Moody Experience Gallery ── */
+    .exp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 20px;
+    }
+    .exp-card {
+      position: relative;
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+      transition: transform 0.4s var(--ease), border-color 0.3s ease;
+    }
+    .exp-card:hover { transform: translateY(-5px); border-color: var(--champ); }
+    .exp-img { aspect-ratio: 4 / 3; overflow: hidden; }
+    .exp-img img { transition: transform 0.7s var(--ease); }
+    .exp-card:hover .exp-img img { transform: scale(1.06); }
+    .exp-body { padding: 22px; }
+    .exp-code { font-family: var(--mono); font-size: 9.5px; letter-spacing: 0.16em; color: var(--champ); text-transform: uppercase; margin-bottom: 6px; display: block; }
+    .exp-body h3 { font-family: var(--serif); font-size: 24px; line-height: 1.12; margin-bottom: 8px; }
+    .exp-body p { font-size: 12.5px; color: var(--slate); line-height: 1.65; }
+
+    /* ── Private VIP vs B2B Matrix ── */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 26px;
+    }
+    .cmp-card {
+      background: var(--card);
+      border: 1px solid var(--champ-line);
+      padding: 40px;
+      display: flex;
+      flex-direction: column;
+    }
+    .cmp-card.vip { background: linear-gradient(160deg, #16223B 0%, #0E1525 100%); }
+    .cmp-card h3 { font-family: var(--serif); font-size: 34px; font-weight: 400; margin: 10px 0 8px; }
+    .cmp-sub { font-size: 13.5px; color: var(--slate); margin-bottom: 24px; }
+    .cmp-list { list-style: none; display: flex; flex-direction: column; gap: 13px; margin-bottom: 28px; flex: 1; }
+    .cmp-list li {
+      font-size: 13.5px;
+      padding-left: 20px;
+      position: relative;
+      color: rgba(246, 242, 235, 0.88);
+    }
+    .cmp-list li::before { content: '◆'; position: absolute; left: 0; top: 3px; font-size: 9px; color: var(--champ); }
+
+    /* ── Uno-ERP Operations Telemetry Showcase ── */
+    .ops-layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 52px;
+      align-items: center;
+    }
+    .ops-mock {
+      background: #0B111E;
+      border: 1px solid var(--champ-line);
+      padding: 26px 28px;
+      box-shadow: 0 28px 70px rgba(0, 0, 0, 0.5);
+    }
+    .mock-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--hairline);
+      margin-bottom: 18px;
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--champ);
+    }
+    .mock-row {
+      display: grid;
+      grid-template-columns: 92px 1fr auto;
+      gap: 14px;
+      align-items: center;
+      padding: 13px 14px;
+      background: rgba(19, 28, 48, 0.85);
+      border: 1px solid var(--hairline);
+      margin-bottom: 10px;
+      font-size: 12.5px;
+    }
+    .mock-code { font-family: var(--mono); font-size: 11px; color: var(--champ-hi); }
+    .mock-status {
+      font-family: var(--mono);
+      font-size: 9.5px;
+      padding: 4px 8px;
+      border: 1px solid rgba(74, 222, 128, 0.35);
+      color: #86EFAC;
+      text-transform: uppercase;
+    }
+    .mock-status.warn { border-color: rgba(212, 180, 117, 0.45); color: var(--champ-hi); }
+
+    /* ── Consultation ── */
+    .consult-grid {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      gap: 64px;
+      align-items: start;
+    }
+    .c-form {
+      background: var(--card);
+      border: 1px solid var(--champ-line);
+      padding: 42px;
+    }
+    .fg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-bottom: 18px; }
+    .fg { display: flex; flex-direction: column; gap: 6px; }
+    .fg.full { grid-column: 1 / -1; }
+    .fg label { font-family: var(--mono); font-size: 10px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--slate); }
+    .fg input, .fg select, .fg textarea {
+      background: var(--bg);
+      border: 1px solid var(--hairline);
+      color: var(--ivory);
+      padding: 12px 14px;
+      font-family: var(--sans);
+      font-size: 13.5px;
+      outline: none;
+    }
+    .fg input:focus, .fg select:focus, .fg textarea:focus { border-color: var(--champ); }
+
+    /* ── Footer ── */
+    .footer { background: #05080F; border-top: 1px solid var(--hairline); padding: 64px 0 32px; }
+    .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 40px; padding-bottom: 42px; border-bottom: 1px solid var(--hairline); }
+    .footer h4 { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.2em; text-transform: uppercase; color: var(--champ); margin-bottom: 16px; }
+    .footer ul { list-style: none; display: flex; flex-direction: column; gap: 10px; font-size: 13px; color: var(--slate); }
+    .footer ul a:hover { color: var(--ivory); }
+    .footer-bottom { padding-top: 24px; display: flex; justify-content: space-between; font-size: 11.5px; color: rgba(152, 164, 186, 0.7); }
+
+    .toast {
+      position: fixed;
+      bottom: 26px;
+      right: 26px;
+      z-index: 300;
+      background: var(--card-hi);
+      border: 1px solid var(--champ);
+      color: var(--ivory);
+      padding: 16px 24px;
+      font-size: 13px;
+      transform: translateY(120px);
+      opacity: 0;
+      transition: all 0.35s var(--ease);
+    }
+    .toast.show { transform: translateY(0); opacity: 1; }
+
+    @media (max-width: 1120px) {
+      .hero-grid, .studio, .compare-grid, .ops-layout, .consult-grid { grid-template-columns: 1fr; }
+      .exp-grid { grid-template-columns: repeat(2, 1fr); }
+      .nav { display: none; }
+    }
+    @media (max-width: 720px) {
+      .container, .header-inner, .hero-grid { padding-left: 20px; padding-right: 20px; }
+      .exp-grid, .spec-grid, .exc-list, .fg-grid, .footer-grid { grid-template-columns: 1fr; }
+      .dossier-body, .c-form, .cmp-card { padding: 24px 20px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="header">
+    <div class="header-inner">
+      <a href="#" class="brand">
+        <img src="./assets/uno-logo.png" alt="Uno-DMC Logo" />
+        <div>
+          <span class="brand-name">UNO-DMC</span>
+          <span class="brand-tag">Midnight Editorial · Prague</span>
+        </div>
+      </a>
+      <nav class="nav">
+        <a href="#studio">Destinations</a>
+        <a href="#experiences">Experiences</a>
+        <a href="#compare">VIP vs B2B</a>
+        <a href="#erp">Uno-ERP</a>
+        <a href="#contact">Desk</a>
+      </nav>
+      <div class="h-actions">
+        <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="btn-ghost-gold">ERP Portal ↗</a>
+        <a href="#contact" class="btn-champ">Start Brief</a>
+      </div>
+    </div>
+  </header>
+
+  <!-- Split-Detail Hero -->
+  <section class="hero">
+    <div class="hero-bg">
+      <img src="./assets/hero-prague-dark.jpg" alt="Illuminated Prague Castle twilight skyline" />
+    </div>
+    <div class="hero-scrim"></div>
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Logo-Matched Midnight Navy Edition</span>
+        <h1 class="hero-title">Precision Ground Craft.<br /><em>Effortless Luxury.</em></h1>
+        <p class="hero-sub">
+          From bespoke private journeys across Bohemia, Vienna, and Budapest to turnkey Italian heritage
+          series — Uno-DMC unites boutique concierge hospitality with live ERP operational clarity.
+        </p>
+        <div class="hero-btns">
+          <a href="#studio" class="btn-champ" style="padding:14px 30px;">Open Destination Studio</a>
+          <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="btn-outline">Launch Uno-ERP ↗</a>
+        </div>
+      </div>
+
+      <div class="telemetry-card">
+        <div class="tel-head">
+          <span><span class="live-dot"></span>Prague Operations Desk</span>
+          <span>50.08°N · 14.44°E</span>
+        </div>
+        <div class="tel-row"><span>Headquarters</span><strong>Prague, Czechia</strong></div>
+        <div class="tel-row"><span>Core Collections</span><strong>6 Active Regions</strong></div>
+        <div class="tel-row"><span>Proposal SLA</span><strong>&lt; 4h Desk Review</strong></div>
+        <div class="tel-row"><span>ERP Integration</span><strong>uno-dmc.cz (Live)</strong></div>
+        <div class="tel-hubs">
+          <span class="hub-tag">PRG</span>
+          <span class="hub-tag">BUD</span>
+          <span class="hub-tag">VIE</span>
+          <span class="hub-tag">MUC</span>
+          <span class="hub-tag">ZRH</span>
+          <span class="hub-tag">FLR</span>
+          <span class="hub-tag">VCE</span>
+          <span class="hub-tag">MXP</span>
+          <span class="hub-tag">FCO</span>
+        </div>
+        <a href="#studio" class="btn-ghost-gold" style="width:100%;display:inline-flex;justify-content:center;">Inspect Full Route Matrix →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Master-Detail Destination Studio -->
+  <section class="section" id="studio">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Master-Detail Catalog</span>
+          <h2 class="section-title">Destination <em>Studio</em></h2>
+        </div>
+        <p class="section-note">
+          Explore all 6 active Uno-DMC collections in detail — complete with route progression nodes,
+          gateway airports, hotel standards, and ERP excursion reference tags.
+        </p>
+      </div>
+
+      <div class="studio">
+        <div class="studio-list" id="studioList">
+          <button class="st-item active" data-id="golden"><span class="st-num">01</span><div><div class="st-name">The Golden Triangle</div><div class="st-meta">BUD · VIE · PRG · 5–7N</div></div></button>
+          <button class="st-item" data-id="bohemia"><span class="st-num">02</span><div><div class="st-name">Bohemia &amp; Karlovy Vary</div><div class="st-meta">PRG · KV · DRESDEN · 3–4N</div></div></button>
+          <button class="st-item" data-id="alpine"><span class="st-num">03</span><div><div class="st-name">Hallstatt &amp; Swiss Alps</div><div class="st-meta">MUC · STR · ZRH · 6–7N</div></div></button>
+          <button class="st-item" data-id="florence"><span class="st-num">04</span><div><div class="st-name">Florence &amp; Tuscany</div><div class="st-meta">FLR · SIENA · 4–5N</div></div></button>
+          <button class="st-item" data-id="venice"><span class="st-num">05</span><div><div class="st-name">Venice, Milan &amp; Como</div><div class="st-meta">VCE · MXP · COMO · 4–5N</div></div></button>
+          <button class="st-item" data-id="rome"><span class="st-num">06</span><div><div class="st-name">Rome, Naples &amp; Beyond</div><div class="st-meta">FCO · NAP · BER · CDG</div></div></button>
+        </div>
+
+        <div class="dossier-card" id="dossierCard">
+          <div class="dossier-hero">
+            <img id="dImg" src="./assets/dest-golden-triangle.jpg" alt="" />
+            <div class="dossier-hero-text">
+              <span class="eyebrow" id="dTag">FLAGSHIP CIRCUIT · CENTRAL EUROPE</span>
+              <h3 id="dTitle">The Golden Triangle</h3>
+            </div>
+          </div>
+          <div class="dossier-body">
+            <div class="route-nodes" id="dNodes"></div>
+            <div class="spec-grid" id="dSpecs"></div>
+            <p id="dDesc" style="font-size:14px;color:var(--slate);line-height:1.75;margin-bottom:20px;"></p>
+            <div class="exc-list" id="dExc"></div>
+            <div class="dossier-actions">
+              <button class="btn-champ" id="dReqBtn" style="padding:13px 26px;">Request This Route</button>
+              <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="btn-ghost-gold">Manage in Uno-ERP ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4-Column Moody Experience Gallery -->
+  <section class="section section-elev" id="experiences">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Signature Moments</span>
+          <h2 class="section-title">Curated <em>After-Hours</em> &amp; Heritage</h2>
+        </div>
+        <p class="section-note">
+          Tactile European experiences crafted for quiet exclusivity — from lantern-lit medieval valleys to candlelit wine cellars.
+        </p>
+      </div>
+
+      <div class="exp-grid">
+        <article class="exp-card">
+          <div class="exp-img"><img src="./assets/detail-cesky-krumlov.jpg" alt="Český Krumlov castle and river at twilight" /></div>
+          <div class="exp-body">
+            <span class="exp-code">UNESCO · South Bohemia</span>
+            <h3>Český Krumlov at Dusk</h3>
+            <p>Private Renaissance castle walk and lantern-lit Vltava horseshoe vistas after day-trip crowds depart.</p>
+          </div>
+        </article>
+        <article class="exp-card">
+          <div class="exp-img"><img src="./assets/detail-karlovy-vary.jpg" alt="Karlovy Vary Mill Colonnade glowing at dusk" /></div>
+          <div class="exp-body">
+            <span class="exp-code">PRG-KV · Imperial Spa</span>
+            <h3>Karlovy Vary Colonnades</h3>
+            <p>Neoclassical thermal pavilions, private chauffeured transfer, and heritage Bohemian crystal atelier stops.</p>
+          </div>
+        </article>
+        <article class="exp-card">
+          <div class="exp-img"><img src="./assets/detail-private-dining.jpg" alt="Candlelit European vaulted wine cellar table" /></div>
+          <div class="exp-body">
+            <span class="exp-code">PRG-Folklor · Grinzing</span>
+            <h3>Private Cellar Gastronomy</h3>
+            <p>Hosted Viennese wine tavern evenings, Bohemian cellar tastings, and bespoke gala tables for executive groups.</p>
+          </div>
+        </article>
+        <article class="exp-card">
+          <div class="exp-img"><img src="./assets/detail-rome-twilight.jpg" alt="Rome Tiber River and St. Peter's dome at blue hour" /></div>
+          <div class="exp-body">
+            <span class="exp-code">Rome · Castelli Romani</span>
+            <h3>Eternal City After Hours</h3>
+            <p>Timed Vatican heritage curation, Tiber twilight walks, and private Castelli Romani vineyard transfers.</p>
+          </div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- Private VIP vs B2B Matrix -->
+  <section class="section" id="compare">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Dual-Audience Craft</span>
+          <h2 class="section-title">Private Concierge <em>vs.</em> B2B Series</h2>
+        </div>
+        <p class="section-note">
+          One Prague headquarters operating two specialized desks with dedicated SLAs, contracting, and reporting.
+        </p>
+      </div>
+
+      <div class="compare-grid">
+        <div class="cmp-card vip">
+          <span class="eyebrow">1 – 12 Guests · High-Touch</span>
+          <h3>Private VIP Concierge</h3>
+          <p class="cmp-sub">Tailored FIT journeys, multi-generational escapes, and discreet executive stays.</p>
+          <ul class="cmp-list">
+            <li>Dedicated Travel Architect &amp; 24/7 private WhatsApp duty desk</li>
+            <li>Executive sedans, VIP Sprinters &amp; private boat charters (Danube, Vltava, Venice)</li>
+            <li>After-hours castle walks, Baroque concert boxes &amp; fine-dining reservations</li>
+            <li>Hand-selected 5★ palace suites &amp; boutique heritage estates</li>
+            <li>Flexible hour-by-hour pacing adjusted live on the ground</li>
+          </ul>
+          <a href="#contact" class="btn-champ" style="align-self:flex-start;padding:13px 26px;">Enquire for Private VIP</a>
+        </div>
+
+        <div class="cmp-card">
+          <span class="eyebrow">15 – 120+ Guests · Turnkey DMC</span>
+          <h3>B2B Tour Operators &amp; MICE</h3>
+          <p class="cmp-sub">Reliable seasonal series, charter allocations, and corporate incentive programs.</p>
+          <ul class="cmp-list">
+            <li>Contracted 4★/5★ multi-city hotel blocks with coach-access verification</li>
+            <li>Automated Excel rooming, flight manifest &amp; excursion sales imports via Uno-ERP</li>
+            <li>Multilingual licensed guides, touring coaches &amp; synchronized airport waves</li>
+            <li>Turnkey festive editions: Christmas Markets, New Year &amp; Romantic Road series</li>
+            <li>Real-time invoice tracking, payment plans &amp; transparent margin reporting</li>
+          </ul>
+          <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="btn-ghost-gold" style="align-self:flex-start;padding:13px 24px;">Open Partner ERP (uno-dmc.cz) ↗</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Uno-ERP Telemetry Showcase -->
+  <section class="section section-elev" id="erp">
+    <div class="container">
+      <div class="ops-layout">
+        <div>
+          <span class="eyebrow">Live Operations Platform</span>
+          <h2 class="section-title">Run Every Tour From <em>Uno&#8209;ERP.</em></h2>
+          <p style="font-size:14.5px;color:var(--slate);line-height:1.78;margin:18px 0 28px;">
+            Uno-DMC is built on our own enterprise travel operations ERP hosted at <strong>uno-dmc.cz</strong>.
+            From rooming lists and excursion rosters to hotel vouchers, fleet assignments, and financial ledgers,
+            every ground commitment stays synchronized in real time.
+          </p>
+          <a href="https://uno-dmc.cz" target="_blank" rel="noopener" class="btn-champ" style="padding:14px 30px;">Launch Uno-ERP App ↗</a>
+        </div>
+
+        <div class="ops-mock">
+          <div class="mock-bar">
+            <span>UNO-ERP · LIVE DISPATCH SNAPSHOT</span>
+            <span>uno-dmc.cz</span>
+          </div>
+          <div class="mock-row">
+            <span class="mock-code">BVP-PRG</span>
+            <div><strong>Golden Triangle · 36 Pax</strong><br /><span style="font-size:11px;color:var(--slate);">BUD → VIE → PRG · Guides &amp; Danube Boat Assigned</span></div>
+            <span class="mock-status">Confirmed</span>
+          </div>
+          <div class="mock-row">
+            <span class="mock-code">ITA-FLR</span>
+            <div><strong>Florence &amp; Tuscany · 18 Rooms</strong><br /><span style="font-size:11px;color:var(--slate);">Santa Maria Novella · 72 Room-Nights Synced</span></div>
+            <span class="mock-status">Rooming OK</span>
+          </div>
+          <div class="mock-row">
+            <span class="mock-code">PRG-NOEL</span>
+            <div><strong>Bohemia Noel Markets · 40 Pax</strong><br /><span style="font-size:11px;color:var(--slate);">Karlovy Vary &amp; Czech Night Rosters Active</span></div>
+            <span class="mock-status warn">In Dispatch</span>
+          </div>
+          <div style="margin-top:14px;font-family:var(--mono);font-size:10.5px;color:var(--slate);display:flex;justify-content:space-between;">
+            <span>Illustrative ERP pipeline preview</span>
+            <a href="https://uno-dmc.cz" target="_blank" rel="noopener" style="color:var(--champ);">Open Live System ↗</a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Consultation Desk -->
+  <section class="section" id="contact">
+    <div class="container">
+      <div class="consult-grid">
+        <div>
+          <span class="eyebrow">Prague Command Desk</span>
+          <h2 class="section-title">Initiate Your <em>Next Brief.</em></h2>
+          <p style="font-size:14.5px;color:var(--slate);line-height:1.8;margin:18px 0 30px;">
+            Share your corridor, dates, and guest profile. Our Prague desk replies with curated options,
+            verified contracting, and clear ground timing.
+          </p>
+          <div style="border-top:1px solid var(--hairline);padding-top:22px;display:flex;flex-direction:column;gap:14px;font-size:13.5px;">
+            <div><span class="mono" style="font-size:10px;color:var(--champ);display:block;letter-spacing:0.16em;">HEADQUARTERS</span>Prague, Czech Republic</div>
+            <div><span class="mono" style="font-size:10px;color:var(--champ);display:block;letter-spacing:0.16em;">ERP &amp; STAFF ACCESS</span><a href="https://uno-dmc.cz" target="_blank" rel="noopener" style="color:var(--champ-hi);border-bottom:1px solid var(--champ-line);">https://uno-dmc.cz ↗</a></div>
+          </div>
+        </div>
+
+        <form class="c-form" id="midForm">
+          <div class="fg-grid">
+            <div class="fg"><label for="mName">Full Name</label><input id="mName" type="text" placeholder="Your name" required /></div>
+            <div class="fg"><label for="mEmail">Email</label><input id="mEmail" type="email" placeholder="name@company.com" required /></div>
+            <div class="fg"><label for="mRoute">Collection</label>
+              <select id="mRoute">
+                <option>The Golden Triangle</option>
+                <option>Bohemia &amp; Karlovy Vary</option>
+                <option>Hallstatt &amp; Swiss Alps</option>
+                <option>Florence &amp; Tuscany</option>
+                <option>Venice, Milan &amp; Como</option>
+                <option>Rome, Naples &amp; Beyond</option>
+              </select>
+            </div>
+            <div class="fg"><label for="mPax">Group Size / Type</label><input id="mPax" type="text" placeholder="e.g. 4 VIP / 36 B2B Pax" /></div>
+            <div class="fg full"><label for="mNote">Brief &amp; Preferences</label><textarea id="mNote" rows="3" placeholder="Travel dates, hotel tier, excursions, or agency series brief..."></textarea></div>
+          </div>
+          <button type="submit" class="btn-champ" style="width:100%;padding:15px;">Submit to Prague Desk</button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer class="footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <div class="brand" style="margin-bottom:14px;">
+            <img src="./assets/uno-logo.png" alt="Uno-DMC Logo" />
+            <div><span class="brand-name">UNO-DMC</span><span class="brand-tag">Midnight Editorial</span></div>
+          </div>
+          <p style="font-size:12.5px;color:var(--slate);line-height:1.7;max-width:300px;">
+            Prague-based luxury DMC and private concierge combining boutique European hospitality with live ERP operations.
+          </p>
+        </div>
+        <div>
+          <h4>Studio</h4>
+          <ul>
+            <li><a href="#studio">Golden Triangle</a></li>
+            <li><a href="#studio">Bohemia &amp; Karlovy Vary</a></li>
+            <li><a href="#studio">Hallstatt &amp; Alps</a></li>
+            <li><a href="#studio">Italy Heritage</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Services</h4>
+          <ul>
+            <li><a href="#compare">Private VIP Concierge</a></li>
+            <li><a href="#compare">B2B Series &amp; MICE</a></li>
+            <li><a href="#experiences">After-Hours Access</a></li>
+            <li><a href="./index.html">Compare All 4 Concepts</a></li>
+          </ul>
+        </div>
+        <div>
+          <h4>Operations</h4>
+          <ul>
+            <li><a href="https://uno-dmc.cz" target="_blank" rel="noopener" style="color:var(--champ);">Uno-ERP App (uno-dmc.cz) ↗</a></li>
+            <li><a href="#contact">Prague Command Desk</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 UNO-DMC · Prague, Czech Republic</span>
+        <span>Option 04 — Midnight Velvet &amp; Champagne Concept</span>
+      </div>
+    </div>
+  </footer>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STUDIO = {
+      golden: {
+        tag: 'FLAGSHIP CIRCUIT · CENTRAL EUROPE', title: 'The Golden Triangle', img: './assets/dest-golden-triangle.jpg',
+        nodes: ['BUD', 'Esztergom', 'Bratislava', 'VIE', 'Parndorf', 'Český Krumlov', 'PRG'],
+        specs: [['Duration', '5–7 Nights'], ['Gateways', 'BUD · VIE · PRG'], ['Hotels', '4★+ / 5★ Central'], ['Season', 'Year-Round']],
+        desc: 'Uno-DMC’s cornerstone tri-capital itinerary seamlessly connecting Budapest, Vienna, and Prague with illuminated river cruises, imperial palaces, and curated dining.',
+        exc: [['Prague Castle Tour', 'PRG-Castle'], ['Danube Evening Cruise', 'BDP-Boat'], ['Esztergom Bend', 'BDP-Estergom'], ['Bratislava Walk', 'BDP-Brt'], ['Vienna Concert', 'VN-Concert'], ['Grinzing Dinner', 'VN-Dinner']]
+      },
+      bohemia: {
+        tag: 'HQ FLAGSHIP · CZECHIA & SAXONY', title: 'Bohemia & Karlovy Vary', img: './assets/detail-karlovy-vary.jpg',
+        nodes: ['PRG', 'Prague Castle', 'Vltava', 'Karlovy Vary', 'Dresden'],
+        specs: [['Duration', '3–4 Nights'], ['Gateway', 'PRG'], ['Hotels', 'Old Town Boutique'], ['Season', 'Incl. Noel / NYE']],
+        desc: 'Short-haul royal getaways centered on our Prague HQ, uniting Gothic spires, imperial spa colonnades, Czech folklore evenings, and Baroque Dresden.',
+        exc: [['Prague Castle Walk', 'PRG-Castle'], ['Vltava Boat Cruise', 'PRG-Boat'], ['Karlovy Vary Spa', 'PRG-KV'], ['Czech Night Dinner', 'PRG-Folklor'], ['Dresden Day Trip', 'PRG-Dresden'], ['Noel Markets', 'PRG-NOEL']]
+      },
+      alpine: {
+        tag: 'SCENIC CORRIDOR · AUSTRIA, BAVARIA & CH', title: 'Hallstatt & Swiss Alps', img: './assets/dest-hallstatt-alps.jpg',
+        nodes: ['STR / MUC', 'Romantic Road', 'Hallstatt', 'Salzkammergut', 'Zurich'],
+        specs: [['Duration', '6–7 Nights'], ['Gateways', 'MUC · STR · ZRH'], ['Hotels', '4★+ Alpine'], ['Season', 'Summer & Festive']],
+        desc: 'Glass-calm alpine mornings in Hallstatt woven with Bavaria’s Romantic Road fairytales (Stuttgart–Munich–Düsseldorf) and panoramic crossings to Zurich.',
+        exc: [['Hallstatt Village', 'VN-Hallstat'], ['Romantic Road Series', 'STR-STR'], ['Bavaria–Swiss Crossing', 'MUC-ZRH'], ['Salzkammergut Vistas', 'AUT-Lake']]
+      },
+      florence: {
+        tag: 'ITALY HERITAGE · TUSCANY', title: 'Florence & Tuscany', img: './assets/dest-florence-tuscany.jpg',
+        nodes: ['FLR', 'Duomo & Oltrarno', 'Chianti Hills', 'Siena', 'FLR'],
+        specs: [['Duration', '4–5 Nights'], ['Gateway', 'FLR / PSA'], ['Hotels', 'Santa Maria Novella'], ['Season', 'Spring–Winter']],
+        desc: 'Renaissance art, medieval Siena hilltowns, and curated Tuscan gastronomy designed for both 36-pax series and intimate private FIT stays.',
+        exc: [['Florence Renaissance', 'ITA-FLR-01'], ['Siena Hilltown Day', 'ITA-SIE-02'], ['Tuscan Wine Estate', 'ITA-TUS-03'], ['Optional 5th Night', 'ITA-EXT']]
+      },
+      venice: {
+        tag: 'LAGOON & LAKES · VENETO & LOMBARDY', title: 'Venice, Milan & Lake Como', img: './assets/dest-venice-como.jpg',
+        nodes: ['VCE', 'Lagoon & Padua', 'Bergamo Alta', 'Milan', 'Lake Como'],
+        specs: [['Duration', '4–5 Nights'], ['Gateways', 'VCE · MXP'], ['Hotels', '4★+ Coach Ready'], ['Season', 'Apr – Nov']],
+        desc: 'Private mahogany water transfers across the Venetian lagoon to artisan studios and Padua paired seamlessly with Milan Cathedral, Bergamo, and Lake Como.',
+        exc: [['Venetian Lagoon Craft', 'ITA-VCE-01'], ['Padua Heritage', 'ITA-PAD-02'], ['Bergamo Upper Town', 'ITA-BER-03'], ['Lake Como Day', 'ITA-CMO-04']]
+      },
+      rome: {
+        tag: 'HERITAGE & EXTENSIONS · ITALY & EU', title: 'Rome, Naples & Beyond', img: './assets/detail-rome-twilight.jpg',
+        nodes: ['FCO', 'Vatican', 'Naples & Pompeii', 'Hamburg–Berlin', 'Paris / IST'],
+        specs: [['Duration', '4–5 Nights'], ['Gateways', 'FCO · NAP · BER · CDG'], ['Hotels', '4★+ / 5★'], ['Season', 'Year-Round']],
+        desc: 'Ancient Rome, Vatican art, and Castelli Romani alongside Pompeii and Neapolitan royal heritage — extended to Northern Germany, Paris, Lyon, and Istanbul hubs.',
+        exc: [['Ancient Rome & Vatican', 'ITA-ROM-01'], ['Pompeii & Naples', 'ITA-NAP-02'], ['Hamburg–Berlin', 'HAM-BER'], ['Paris & Lyon Ext.', 'FRA-EXT']]
+      }
+    };
+
+    let currentTitle = 'The Golden Triangle';
+    function loadStudio(id) {
+      const d = STUDIO[id];
+      currentTitle = d.title;
+      document.getElementById('dImg').src = d.img;
+      document.getElementById('dTag').textContent = d.tag;
+      document.getElementById('dTitle').textContent = d.title;
+      document.getElementById('dNodes').innerHTML = d.nodes.map((n, i) => `<span>${n}</span>${i < d.nodes.length - 1 ? '<span class="arr">→</span>' : ''}`).join('');
+      document.getElementById('dSpecs').innerHTML = d.specs.map(([k, v]) => `<div class="sg-box"><label>${k}</label><strong>${v}</strong></div>`).join('');
+      document.getElementById('dDesc').textContent = d.desc;
+      document.getElementById('dExc').innerHTML = d.exc.map(([name, code]) => `<div class="exc-item"><span>${name}</span><span class="exc-code">${code}</span></div>`).join('');
+    }
+    document.querySelectorAll('.st-item').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.st-item').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        loadStudio(btn.dataset.id);
+      });
+    });
+    loadStudio('golden');
+
+    document.getElementById('dReqBtn').addEventListener('click', () => {
+      document.getElementById('mRoute').value = currentTitle;
+      document.getElementById('mNote').value = `Requesting detailed proposal for: ${currentTitle}`;
+      document.getElementById('contact').scrollIntoView({ behavior: 'smooth' });
+    });
+
+    document.getElementById('midForm').addEventListener('submit', e => {
+      e.preventDefault();
+      const t = document.getElementById('toast');
+      t.textContent = 'Brief received. Our Prague desk will respond with your tailored route dossier.';
+      t.classList.add('show');
+      setTimeout(() => t.classList.remove('show'), 4200);
+      e.target.reset();
+    });
+  </script>
+</body>
+</html>

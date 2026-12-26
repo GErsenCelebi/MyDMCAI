@@ -1,0 +1,12 @@
+{
+  "appTitle": "MyDMC.ai Workspace",
+  "brandName": "MyDMC.ai",
+  "subtitle": "Travel Operations & DMC Management",
+  "logoUrl": "/mydmc-logo.svg",
+  "primaryColor": "#2563eb",
+  "accentColor": "#0ea5e9",
+  "sidebarBg": "#0f172a",
+  "pdfHeaderText": "Destination Management Services",
+  "pdfFooterText": "Powered by MyDMC.ai",
+  "isUnoClassic": false
+}

@@ -1,0 +1,12 @@
+{
+  "name": "mydmc-e2e-tests",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "test": "playwright test",
+    "test:m1": "playwright test multitenant-auth-and-isolation.spec.ts uno-invisible-cutover-parity.spec.ts"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.52.0"
+  }
+}
