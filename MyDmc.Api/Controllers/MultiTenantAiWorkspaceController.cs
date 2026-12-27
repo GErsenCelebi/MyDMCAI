@@ -229,30 +229,5 @@ namespace MyDmc.Api.Controllers
             var hits = await _vectors.SearchAsync(_tenantContext.TenantId, req.Query, req.Namespace, req.TopK, req.IncludePlatformShared, ct);
             return Ok(hits);
         }
-
-        // Minimal tenant-scoped /api/ai-bridge/* federation endpoints (#20)
-        [HttpGet("ai-bridge/openapi.json")]
-        public IActionResult AiBridgeOpenApi() => Ok(new
-        {
-            openapi = "3.1.0",
-            info = new { title = "MyDMC.ai Tenant AI Bridge", version = "1.0.0" },
-            tenantId = _tenantContext.TenantId,
-            paths = new { capabilities = "/api/ai-bridge/capabilities", kbSearch = "/api/ai-bridge/kb/search" }
-        });
-
-        [HttpGet("ai-bridge/capabilities")]
-        public async Task<IActionResult> AiBridgeCapabilities(CancellationToken ct)
-        {
-            var skills = await _db.AiPlatformSkillRegistries.AsNoTracking()
-                .Where(s => s.IsActive)
-                .OrderBy(s => s.SortOrder)
-                .Select(s => new { s.SkillKey, s.DisplayName, s.Category })
-                .ToListAsync(ct);
-            return Ok(new { tenantId = _tenantContext.TenantId, skillsCount = skills.Count, skills });
-        }
-
-        [HttpPost("ai-bridge/kb/search")]
-        public async Task<IActionResult> AiBridgeKbSearch([FromBody] VectorSearchRequest req, CancellationToken ct)
-            => Ok(await _vectors.SearchAsync(_tenantContext.TenantId, req.Query, req.Namespace, req.TopK, req.IncludePlatformShared, ct));
     }
 }

@@ -15,12 +15,50 @@ namespace MyDmc.Api.Controllers
         private readonly MyDmcDbContext _context;
         private readonly ITokenService _tokenService;
         private readonly ITenantContext _tenantContext;
+        private readonly ILogger<AuthController>? _logger;
 
-        public AuthController(MyDmcDbContext context, ITokenService tokenService, ITenantContext? tenantContext = null)
+        public AuthController(
+            MyDmcDbContext context,
+            ITokenService tokenService,
+            ITenantContext? tenantContext = null,
+            ILogger<AuthController>? logger = null)
         {
             _context = context;
             _tokenService = tokenService;
             _tenantContext = tenantContext ?? new TenantContext();
+            _logger = logger;
+        }
+
+        private static string SanitizeInput(string? raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return string.Empty;
+            return raw
+                .Replace("\u200B", string.Empty)
+                .Replace("\u200C", string.Empty)
+                .Replace("\u200D", string.Empty)
+                .Replace("\uFEFF", string.Empty)
+                .Trim();
+        }
+
+        private async Task EnsureSqlSessionBypassIfOpenAsync()
+        {
+            try
+            {
+                if (_context.Database.IsSqlServer())
+                {
+                    var conn = _context.Database.GetDbConnection();
+                    if (conn.State == System.Data.ConnectionState.Open)
+                    {
+                        await using var cmd = conn.CreateCommand();
+                        cmd.CommandText = "EXEC sys.sp_set_session_context @key = N'IsSuperAdminBypass', @value = 1, @read_only = 0;";
+                        await cmd.ExecuteNonQueryAsync();
+                    }
+                }
+            }
+            catch
+            {
+                // Non-fatal: continue with EF Core bypass scope.
+            }
         }
 
         private (string Email, string Role) GetActor()
@@ -50,8 +88,8 @@ namespace MyDmc.Api.Controllers
                 });
             }
 
-            var cleanEmail = request.Email.Trim().ToLower();
-            var cleanPass = request.Password.Trim();
+            var cleanEmail = SanitizeInput(request.Email).ToLowerInvariant();
+            var cleanPass = SanitizeInput(request.Password);
 
             User? matched;
             int activeTenantId;
@@ -62,14 +100,16 @@ namespace MyDmc.Api.Controllers
             if (isPlatformLogin)
             {
                 using var bypass = _tenantContext.BeginSuperAdminBypassScope("platform-login");
+                await EnsureSqlSessionBypassIfOpenAsync();
                 var allUsers = await _context.Users.IgnoreQueryFilters().AsNoTracking().ToListAsync();
                 matched = allUsers.FirstOrDefault(u =>
-                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    (u.Email.ToLowerInvariant() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLowerInvariant() == cleanEmail) &&
                     u.Password == cleanPass &&
                     string.Equals(u.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase));
 
                 if (matched == null)
                 {
+                    _logger?.LogWarning("Failed login attempt on platform scope for '{Email}': invalid SuperAdmin credentials.", cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,
@@ -78,6 +118,7 @@ namespace MyDmc.Api.Controllers
                 }
                 if (!matched.IsActive)
                 {
+                    _logger?.LogWarning("Failed login attempt on platform scope for '{Email}': account deactivated.", cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,
@@ -91,17 +132,19 @@ namespace MyDmc.Api.Controllers
 
                 activeTenantId = homeTenant?.Id ?? matched.TenantId;
                 activeTenantSlug = homeTenant?.Slug ?? "platform";
-                smartAgentName = TenantLogoService.ExtractSmartAgentName(homeTenant?.BrandingJson, homeTenant?.DisplayName ?? "Platform");
+                smartAgentName = "DMSAgent.AI Smart Agent";
             }
             else if (!string.IsNullOrWhiteSpace(request.TenantSlug))
             {
                 var requestedSlug = request.TenantSlug.Trim().ToLowerInvariant();
                 using var bypass = _tenantContext.BeginSuperAdminBypassScope("tenant-locked-login");
+                await EnsureSqlSessionBypassIfOpenAsync();
                 var targetTenant = await _context.PlatformTenants.AsNoTracking()
                     .FirstOrDefaultAsync(t => t.Slug.ToLower() == requestedSlug && t.Status != "Archived");
 
                 if (targetTenant == null)
                 {
+                    _logger?.LogWarning("Failed login attempt for slug '{Slug}' and '{Email}': organization workspace not found.", requestedSlug, cleanEmail);
                     return NotFound(new LoginResponse
                     {
                         Success = false,
@@ -113,11 +156,12 @@ namespace MyDmc.Api.Controllers
                     .Where(u => u.TenantId == targetTenant.Id)
                     .ToListAsync();
                 matched = tenantUsers.FirstOrDefault(u =>
-                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    (u.Email.ToLowerInvariant() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLowerInvariant() == cleanEmail) &&
                     u.Password == cleanPass);
 
                 if (matched != null && !matched.IsActive)
                 {
+                    _logger?.LogWarning("Failed login attempt for slug '{Slug}' and '{Email}': account deactivated.", requestedSlug, cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,
@@ -127,6 +171,7 @@ namespace MyDmc.Api.Controllers
 
                 if (matched == null)
                 {
+                    _logger?.LogWarning("Failed login attempt for slug '{Slug}' and '{Email}': invalid credentials for workspace.", requestedSlug, cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,
@@ -142,11 +187,12 @@ namespace MyDmc.Api.Controllers
             {
                 var candidates = await _context.Users.ToListAsync();
                 matched = candidates.FirstOrDefault(u =>
-                    (u.Email.ToLower() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLower() == cleanEmail) &&
+                    (u.Email.ToLowerInvariant() == cleanEmail || u.Email.Split('@', StringSplitOptions.None)[0].ToLowerInvariant() == cleanEmail) &&
                     u.Password == cleanPass);
 
                 if (matched != null && !matched.IsActive)
                 {
+                    _logger?.LogWarning("Failed login attempt on default tenant '{Slug}' for '{Email}': account deactivated.", _tenantContext.TenantSlug, cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,
@@ -156,6 +202,7 @@ namespace MyDmc.Api.Controllers
 
                 if (matched == null)
                 {
+                    _logger?.LogWarning("Failed login attempt on default tenant '{Slug}' for '{Email}': invalid credentials.", _tenantContext.TenantSlug, cleanEmail);
                     return Unauthorized(new LoginResponse
                     {
                         Success = false,

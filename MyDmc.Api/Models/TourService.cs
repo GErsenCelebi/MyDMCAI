@@ -94,6 +94,11 @@ namespace MyDmc.Api.Models
         public int? LinkedApMilestoneId { get; set; }
         public bool IsHardBooked { get; set; }
 
+        // Sprint M11 (#69/#70 — Track A): Carry persistent supplier hotel IDs from Manual Itinerary to Tour Service
+        public long? RateHawkHid { get; set; }
+        [MaxLength(120)]
+        public string? DataForSeoHotelId { get; set; }
+
         [System.Text.Json.Serialization.JsonIgnore]
         public Tour? Tour { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]

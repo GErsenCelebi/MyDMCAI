@@ -120,7 +120,7 @@ export function getLoginRedirectUrl(fallbackSlug?: string | null, isPlatform?: b
 export function getSelectedTenantSlug(): string | null {
   if (typeof window === 'undefined') return null;
   try {
-    const val = localStorage.getItem(SELECTED_TENANT_SLUG_KEY);
+    const val = sessionStorage.getItem(SELECTED_TENANT_SLUG_KEY);
     return val && val.trim().length > 0 ? val.trim().toLowerCase() : null;
   } catch {
     return null;
@@ -131,13 +131,21 @@ export function setSelectedTenantSlug(slug: string | null): void {
   if (typeof window === 'undefined') return;
   try {
     if (slug && slug.trim().length > 0) {
-      localStorage.setItem(SELECTED_TENANT_SLUG_KEY, slug.trim().toLowerCase());
+      sessionStorage.setItem(SELECTED_TENANT_SLUG_KEY, slug.trim().toLowerCase());
     } else {
-      localStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
+      sessionStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
     }
+    // Remove any legacy shared localStorage value so other tabs are never polluted
+    localStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
   } catch {
     // ignore storage errors
   }
+}
+
+export function syncActiveTabCookie(token?: string | null): void {
+  if (typeof document === 'undefined' || !token) return;
+  document.cookie = `mydmc_session=1; path=/; max-age=2592000; SameSite=Lax`;
+  document.cookie = `mydmc_token=${token}; path=/; max-age=2592000; SameSite=Lax`;
 }
 
 export function getAuthHeaders(): Record<string, string> {
@@ -208,14 +216,17 @@ export async function authenticateUserAsync(
           loginTime: data.user.loginTime || new Date().toISOString()
         };
         if (typeof window !== 'undefined') {
-          localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-          if (!isPlatformLogin && sessionSlug) {
+          sessionStorage.setItem(AUTH_KEY, JSON.stringify(session));
+          try {
+            localStorage.removeItem(AUTH_KEY);
+            localStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
+          } catch {}
+          if (sessionSlug) {
             setSelectedTenantSlug(sessionSlug);
+          } else if (isPlatformLogin) {
+            setSelectedTenantSlug(null);
           }
-          document.cookie = `mydmc_session=1; path=/; max-age=2592000; SameSite=Lax`;
-          if (token) {
-            document.cookie = `mydmc_token=${token}; path=/; max-age=2592000; SameSite=Lax`;
-          }
+          syncActiveTabCookie(token);
         }
         return { success: true, user: session };
       }
@@ -268,11 +279,12 @@ export function authenticateUser(emailInput: string, passwordInput: string): { s
   };
 
   if (typeof window !== 'undefined') {
-    localStorage.setItem(AUTH_KEY, JSON.stringify(session));
-    document.cookie = `mydmc_session=1; path=/; max-age=2592000; SameSite=Lax`;
-    if (fallbackToken) {
-      document.cookie = `mydmc_token=${fallbackToken}; path=/; max-age=2592000; SameSite=Lax`;
-    }
+    sessionStorage.setItem(AUTH_KEY, JSON.stringify(session));
+    try {
+      localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
+    } catch {}
+    syncActiveTabCookie(fallbackToken);
   }
 
   return { success: true, user: session };
@@ -280,7 +292,7 @@ export function authenticateUser(emailInput: string, passwordInput: string): { s
 
 export function getCurrentUser(): UserSession | null {
   if (typeof window === 'undefined') return null;
-  const stored = localStorage.getItem(AUTH_KEY);
+  const stored = sessionStorage.getItem(AUTH_KEY);
   if (!stored) return null;
   try {
     const parsed = JSON.parse(stored) as UserSession;
@@ -289,16 +301,11 @@ export function getCurrentUser(): UserSession | null {
       const isLocalhost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
       if (isLocalhost) {
         parsed.token = `local-session-${btoa(parsed.email)}`;
-        localStorage.setItem(AUTH_KEY, JSON.stringify(parsed));
+        sessionStorage.setItem(AUTH_KEY, JSON.stringify(parsed));
       } else {
-        localStorage.removeItem(AUTH_KEY);
-        document.cookie = `mydmc_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-        document.cookie = `mydmc_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+        sessionStorage.removeItem(AUTH_KEY);
         return null;
       }
-    }
-    if (typeof document !== 'undefined' && !document.cookie.includes('mydmc_token=')) {
-      document.cookie = `mydmc_token=${parsed.token}; path=/; max-age=2592000; SameSite=Lax`;
     }
     return parsed;
   } catch {
@@ -308,9 +315,29 @@ export function getCurrentUser(): UserSession | null {
 
 export function logoutUser(): void {
   if (typeof window !== 'undefined') {
-    localStorage.removeItem(AUTH_KEY);
-    document.cookie = `mydmc_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
-    document.cookie = `mydmc_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    let tabToken: string | null = null;
+    try {
+      const raw = sessionStorage.getItem(AUTH_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as UserSession;
+        tabToken = parsed?.token || null;
+      }
+    } catch {}
+
+    sessionStorage.removeItem(AUTH_KEY);
+    sessionStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
+    try {
+      localStorage.removeItem(AUTH_KEY);
+      localStorage.removeItem(SELECTED_TENANT_SLUG_KEY);
+    } catch {}
+
+    const cookieStr = typeof document !== 'undefined' ? document.cookie : '';
+    const hasNoTokenCookie = !cookieStr.includes('mydmc_token=');
+    const cookieMatchesThisTab = Boolean(tabToken && cookieStr.includes(`mydmc_token=${tabToken}`));
+    if (hasNoTokenCookie || cookieMatchesThisTab) {
+      document.cookie = `mydmc_session=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+      document.cookie = `mydmc_token=; path=/; expires=Thu, 01 Jan 1970 00:00:00 GMT`;
+    }
   }
 }
 

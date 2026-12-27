@@ -2,7 +2,7 @@
 
 import React, { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { getApiUrl } from '@/lib/apiConfig';
-import { getSelectedTenantSlug } from '@/lib/auth';
+import { extractLoginSlug, getSelectedTenantSlug, isLoginPath } from '@/lib/auth';
 
 export interface TenantBrandingConfig {
   appTitle: string;
@@ -85,7 +85,7 @@ export const MYDMC_PLATFORM_FALLBACK: TenantBootstrapConfig = {
     brandName: 'Workspace',
     smartAgentName: 'Workspace Smart Agent',
     subtitle: 'Destination Management Platform',
-    logoUrl: '/mydmc-logo.svg',
+    logoUrl: '/dmsagent-ai-icon-badge.png',
     primaryColor: '#2563eb',
     accentColor: '#0ea5e9',
     sidebarBg: '#0f172a',
@@ -117,7 +117,9 @@ function applyTenantThemeTokens(config: TenantBootstrapConfig) {
   root.dataset.tenantSlug = config.slug || '';
   root.dataset.tenantId = String(config.tenantId || 1);
 
-  document.title = b.appTitle || b.brandName || config.displayName || 'Workspace';
+  if (typeof window === 'undefined' || !isLoginPath(window.location.pathname)) {
+    document.title = b.appTitle || b.brandName || config.displayName || 'Workspace';
+  }
 }
 
 export function TenantBootstrapProvider({ children }: { children: ReactNode }) {
@@ -155,7 +157,7 @@ export function TenantBootstrapProvider({ children }: { children: ReactNode }) {
           brandName: brandingRaw.brandName || displayName,
           smartAgentName,
           subtitle: brandingRaw.subtitle || MYDMC_PLATFORM_FALLBACK.branding.subtitle,
-          logoUrl: brandingRaw.logoUrl || '/mydmc-logo.svg',
+          logoUrl: brandingRaw.logoUrl || '/dmsagent-ai-icon-badge.png',
           primaryColor: brandingRaw.primaryColor || '#2563eb',
           accentColor: brandingRaw.accentColor || '#0ea5e9',
           sidebarBg: brandingRaw.sidebarBg || '#0f172a',
@@ -176,7 +178,28 @@ export function TenantBootstrapProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     applyTenantThemeTokens(MYDMC_PLATFORM_FALLBACK);
-    void loadBootstrap();
+    const parsed = typeof window !== 'undefined'
+      ? extractLoginSlug(window.location.pathname)
+      : { mode: 'legacy' as const, slug: null };
+
+    if (parsed.mode === 'platform') {
+      setIsBootstrapped(true);
+    } else if (parsed.mode === 'tenant' && parsed.slug) {
+      void loadBootstrap(parsed.slug);
+    } else {
+      void loadBootstrap();
+    }
+
+    const onAuthLogin = (e: Event) => {
+      const detail = (e as CustomEvent<{ tenantSlug?: string; isPlatformLogin?: boolean }>).detail;
+      if (detail?.tenantSlug) {
+        void loadBootstrap(detail.tenantSlug);
+      }
+    };
+    window.addEventListener('mydmc-auth-login', onAuthLogin);
+    return () => {
+      window.removeEventListener('mydmc-auth-login', onAuthLogin);
+    };
   }, []);
 
   return (

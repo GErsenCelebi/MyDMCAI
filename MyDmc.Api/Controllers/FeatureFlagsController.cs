@@ -7,6 +7,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
@@ -19,11 +20,13 @@ namespace MyDmc.Api.Controllers
     {
         private readonly IFeatureFlagService _featureFlags;
         private readonly MyDmcDbContext _context;
+        private readonly IMemoryCache? _cache;
 
-        public FeatureFlagsController(IFeatureFlagService featureFlags, MyDmcDbContext context)
+        public FeatureFlagsController(IFeatureFlagService featureFlags, MyDmcDbContext context, IMemoryCache? cache = null)
         {
             _featureFlags = featureFlags;
             _context = context;
+            _cache = cache;
         }
 
         public class UpdateFeatureFlagRequest
@@ -200,6 +203,12 @@ namespace MyDmc.Api.Controllers
                 Timestamp = DateTime.UtcNow
             });
             await _context.SaveChangesAsync();
+
+            if (string.Equals(updated.Key, FeatureFlagKeys.WebsiteLive, StringComparison.OrdinalIgnoreCase))
+            {
+                var tenants = await _context.PlatformTenants.AsNoTracking().Select(t => t.Id).ToListAsync();
+                foreach (var tid in tenants) PublicLandingController.InvalidateLandingCache(_cache, tid);
+            }
 
             var allItems = await _featureFlags.GetAllFlagsAsync();
             var allFlags = await _featureFlags.GetAllFlagsMapAsync();

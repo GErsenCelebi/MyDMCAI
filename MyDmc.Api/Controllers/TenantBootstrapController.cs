@@ -192,6 +192,12 @@ namespace MyDmc.Api.Controllers
                 catch { }
             }
 
+            var defaultBadge = Path.Combine(contentRoot, "wwwroot", "dmsagent-ai-icon-badge.png");
+            if (System.IO.File.Exists(defaultBadge))
+            {
+                return File(await System.IO.File.ReadAllBytesAsync(defaultBadge, ct), "image/png");
+            }
+
             var defaultSvg = Path.Combine(contentRoot, "wwwroot", "mydmc-logo.svg");
             if (System.IO.File.Exists(defaultSvg))
             {

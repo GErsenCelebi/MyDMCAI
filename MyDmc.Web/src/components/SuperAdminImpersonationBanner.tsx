@@ -53,7 +53,7 @@ export default function SuperAdminImpersonationBanner() {
 
   const exitImpersonation = () => {
     if (meta.originalSessionJson) {
-      localStorage.setItem('mydmc_user_session', meta.originalSessionJson);
+      sessionStorage.setItem('mydmc_user_session', meta.originalSessionJson);
     }
     sessionStorage.removeItem('mydmc_impersonation');
     window.dispatchEvent(new CustomEvent('mydmc-impersonation-changed'));

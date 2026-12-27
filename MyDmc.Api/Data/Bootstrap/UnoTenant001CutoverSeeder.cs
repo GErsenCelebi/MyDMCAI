@@ -212,6 +212,25 @@ BEGIN
     IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'DblEbPaxRate') ALTER TABLE [Hotels] ADD [DblEbPaxRate] decimal(18,2) NOT NULL DEFAULT (0);
     IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'DblEbRate') ALTER TABLE [Hotels] ADD [DblEbRate] decimal(18,2) NOT NULL DEFAULT (0);
     IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'DblEbRoomRate') ALTER TABLE [Hotels] ADD [DblEbRoomRate] decimal(18,2) NOT NULL DEFAULT (0);
+    -- Sprint M11 (#69 — Track A): Unified Metadata Hotel Supplier Sync (RH / DFS)
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'SupplierSource') ALTER TABLE [Hotels] ADD [SupplierSource] nvarchar(30) NOT NULL DEFAULT N'CONTRACTED';
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'HasDirectContract') ALTER TABLE [Hotels] ADD [HasDirectContract] bit NOT NULL DEFAULT (1);
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'IsRateHawkSynced') ALTER TABLE [Hotels] ADD [IsRateHawkSynced] bit NOT NULL DEFAULT (0);
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'IsDataForSeoSynced') ALTER TABLE [Hotels] ADD [IsDataForSeoSynced] bit NOT NULL DEFAULT (0);
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'RateHawkHid') ALTER TABLE [Hotels] ADD [RateHawkHid] bigint NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'RateHawkHotelSlug') ALTER TABLE [Hotels] ADD [RateHawkHotelSlug] nvarchar(180) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'DataForSeoHotelId') ALTER TABLE [Hotels] ADD [DataForSeoHotelId] nvarchar(120) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'CityNormalized') ALTER TABLE [Hotels] ADD [CityNormalized] nvarchar(100) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'CountryCode') ALTER TABLE [Hotels] ADD [CountryCode] nvarchar(10) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'RegionCode') ALTER TABLE [Hotels] ADD [RegionCode] nvarchar(60) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'ReviewScore') ALTER TABLE [Hotels] ADD [ReviewScore] decimal(4,2) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'LastBenchmarkDblRateEur') ALTER TABLE [Hotels] ADD [LastBenchmarkDblRateEur] decimal(18,2) NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('Hotels') AND name = 'LastSupplierSyncAtUtc') ALTER TABLE [Hotels] ADD [LastSupplierSyncAtUtc] datetime2 NULL;
+END;
+IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'TourServices')
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('TourServices') AND name = 'RateHawkHid') ALTER TABLE [TourServices] ADD [RateHawkHid] bigint NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('TourServices') AND name = 'DataForSeoHotelId') ALTER TABLE [TourServices] ADD [DataForSeoHotelId] nvarchar(120) NULL;
 END;
 -- Sprint M4: Dynamic Metadata CustomFieldsJson + TenantCatalogItems
 DECLARE @cfTables TABLE (Tbl sysname);
@@ -665,6 +684,109 @@ BEGIN
         CONSTRAINT [PK_Platform_BillingInvoices] PRIMARY KEY ([Id])
     );
     CREATE INDEX [IX_Platform_BillingInvoices_Tenant_Issued] ON [dbo].[Platform_BillingInvoices] ([TenantId], [IssuedAtUtc]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'AiBridgeApiKeys' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[AiBridgeApiKeys] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [Name] nvarchar(120) NOT NULL,
+        [KeyPrefix] nvarchar(32) NOT NULL,
+        [KeyHashSha256] nvarchar(128) NOT NULL,
+        [ScopesJson] nvarchar(max) NOT NULL DEFAULT '[]',
+        [RateLimitPerMinute] int NOT NULL DEFAULT 60,
+        [ExpiresAtUtc] datetime2 NULL,
+        [IsRevoked] bit NOT NULL DEFAULT 0,
+        [RevokedAtUtc] datetime2 NULL,
+        [LastUsedAtUtc] datetime2 NULL,
+        [CreatedByEmail] nvarchar(200) NOT NULL DEFAULT 'system@mydmc.ai',
+        [CreatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_AiBridgeApiKeys] PRIMARY KEY ([Id])
+    );
+    CREATE UNIQUE INDEX [IX_AiBridgeApiKeys_KeyHashSha256] ON [dbo].[AiBridgeApiKeys] ([KeyHashSha256]);
+    CREATE INDEX [IX_AiBridgeApiKeys_TenantId_IsRevoked] ON [dbo].[AiBridgeApiKeys] ([TenantId], [IsRevoked]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'AiBridgeProposals' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[AiBridgeProposals] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [ProposalType] nvarchar(60) NOT NULL DEFAULT 'KB_UPDATE_SOP',
+        [Classification] nvarchar(40) NOT NULL DEFAULT 'MISSING_IN_ERP',
+        [TargetEntityKey] nvarchar(160) NOT NULL DEFAULT '',
+        [TargetKnowledgeItemId] int NULL,
+        [Title] nvarchar(240) NOT NULL,
+        [CurrentErpSnapshotJson] nvarchar(max) NOT NULL DEFAULT '{{}}',
+        [ProposedContentJson] nvarchar(max) NOT NULL DEFAULT '{{}}',
+        [ExternalRationale] nvarchar(max) NOT NULL DEFAULT '',
+        [Status] nvarchar(24) NOT NULL DEFAULT 'Pending',
+        [SubmittedByKeyPrefix] nvarchar(40) NOT NULL DEFAULT '',
+        [ReviewedByEmail] nvarchar(200) NULL,
+        [ReviewNote] nvarchar(max) NULL,
+        [ResultingVersionNumber] int NULL,
+        [CreatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        [ReviewedAtUtc] datetime2 NULL,
+        CONSTRAINT [PK_AiBridgeProposals] PRIMARY KEY ([Id])
+    );
+    CREATE INDEX [IX_AiBridgeProposals_TenantId_Status_Created] ON [dbo].[AiBridgeProposals] ([TenantId], [Status], [CreatedAtUtc]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'AiKnowledgeItemVersions' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[AiKnowledgeItemVersions] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [KnowledgeItemId] int NOT NULL,
+        [VersionNumber] int NOT NULL DEFAULT 1,
+        [QuestionPattern] nvarchar(500) NOT NULL DEFAULT '',
+        [Keywords] nvarchar(max) NOT NULL DEFAULT '',
+        [AnswerMarkdown] nvarchar(max) NOT NULL DEFAULT '',
+        [Category] nvarchar(100) NOT NULL DEFAULT 'General',
+        [SubTopic] nvarchar(100) NULL,
+        [ChangeSource] nvarchar(40) NOT NULL DEFAULT 'ChatGPTBridge',
+        [ChangeSummary] nvarchar(500) NOT NULL DEFAULT '',
+        [CreatedByEmail] nvarchar(200) NOT NULL DEFAULT 'system@mydmc.ai',
+        [CreatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_AiKnowledgeItemVersions] PRIMARY KEY ([Id])
+    );
+    CREATE UNIQUE INDEX [IX_AiKnowledgeItemVersions_Tenant_Item_Version] ON [dbo].[AiKnowledgeItemVersions] ([TenantId], [KnowledgeItemId], [VersionNumber]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'AiBridgeEvaluationRuns' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[AiBridgeEvaluationRuns] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [Domain] nvarchar(40) NOT NULL DEFAULT 'General',
+        [Prompt] nvarchar(max) NOT NULL DEFAULT '',
+        [AnswerSummary] nvarchar(max) NOT NULL DEFAULT '',
+        [InvokedToolName] nvarchar(100) NOT NULL DEFAULT '',
+        [AlignmentScorePct] decimal(5,2) NOT NULL DEFAULT 100,
+        [ConflictsDetected] int NOT NULL DEFAULT 0,
+        [ConfidenceScore] decimal(4,2) NOT NULL DEFAULT 1,
+        [LatencyMs] int NOT NULL DEFAULT 0,
+        [AppliedRulesJson] nvarchar(max) NOT NULL DEFAULT '[]',
+        [DatapointsJson] nvarchar(max) NOT NULL DEFAULT '[]',
+        [DryRun] bit NOT NULL DEFAULT 1,
+        [CreatedBy] nvarchar(200) NOT NULL DEFAULT 'bridge',
+        [CreatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_AiBridgeEvaluationRuns] PRIMARY KEY ([Id])
+    );
+    CREATE INDEX [IX_AiBridgeEvaluationRuns_Tenant_Domain_Created] ON [dbo].[AiBridgeEvaluationRuns] ([TenantId], [Domain], [CreatedAtUtc]);
+END;
+
+IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Hotels' AND schema_id = SCHEMA_ID('dbo'))
+AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'TenantId')
+AND EXISTS (SELECT 1 FROM sys.columns WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'RateHawkHid')
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'IX_Hotels_TenantId_RateHawkHid')
+        CREATE INDEX [IX_Hotels_TenantId_RateHawkHid] ON [dbo].[Hotels] ([TenantId], [RateHawkHid]) WHERE [RateHawkHid] IS NOT NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'IX_Hotels_TenantId_DataForSeoHotelId')
+        CREATE INDEX [IX_Hotels_TenantId_DataForSeoHotelId] ON [dbo].[Hotels] ([TenantId], [DataForSeoHotelId]) WHERE [DataForSeoHotelId] IS NOT NULL;
+    IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'IX_Hotels_TenantId_CityNorm_Stars')
+        CREATE INDEX [IX_Hotels_TenantId_CityNorm_Stars] ON [dbo].[Hotels] ([TenantId], [CityNormalized], [StarRating]);
 END;";
             await db.Database.ExecuteSqlRawAsync(sql, ct);
         }
@@ -886,19 +1008,38 @@ AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'[dbo].[{
                 {
                     PlanKey = "Growth", DisplayName = "Growth DMC", MonthlyPriceEur = 399m,
                     MaxUsers = 25, MaxActiveToursPerYear = 300, MaxStorageGb = 50, MonthlyAiTokens = 3_000_000, SortOrder = 2,
-                    IncludedCapabilitiesJson = "[\"Core.JsonWorkflowStateMachine\",\"Core.JsonServiceMapsAndMetadata\",\"Core.DynamicStatusDashboards\",\"Sourcing.MetadataHotelsOnly\",\"Sourcing.DataForSeoSoftBooking\",\"Finance.CashFlowAndTreasury30_60_90\",\"AI.ItineraryCopilot\",\"AI.RouteGuideVisionDailyPlans\",\"AI.CashFlowFinOpsCopilot\",\"AI.DynamicExcelSchemaMapper\",\"AI.WorkflowStatusAdvisor\"]"
+                    IncludedCapabilitiesJson = "[\"Core.JsonWorkflowStateMachine\",\"Core.JsonServiceMapsAndMetadata\",\"Core.DynamicStatusDashboards\",\"Sourcing.MetadataHotelsOnly\",\"Sourcing.MetadataHotelCatalogSync\",\"Sourcing.DataForSeoSoftBooking\",\"Finance.CashFlowAndTreasury30_60_90\",\"AI.ItineraryCopilot\",\"AI.RouteGuideVisionDailyPlans\",\"AI.CashFlowFinOpsCopilot\",\"AI.DynamicExcelSchemaMapper\",\"AI.WorkflowStatusAdvisor\"]"
                 },
                 new PlatformSubscriptionPlan
                 {
                     PlanKey = "Enterprise", DisplayName = "Enterprise AI DMC", MonthlyPriceEur = 899m,
                     MaxUsers = 250, MaxActiveToursPerYear = 5000, MaxStorageGb = 500, MonthlyAiTokens = 15_000_000, SortOrder = 3,
-                    IncludedCapabilitiesJson = "[\"Core.JsonWorkflowStateMachine\",\"Core.JsonServiceMapsAndMetadata\",\"Core.DynamicStatusDashboards\",\"Sourcing.MetadataHotelsOnly\",\"Sourcing.DataForSeoSoftBooking\",\"Sourcing.RateHawkLiveHardBooking\",\"Finance.CashFlowAndTreasury30_60_90\",\"Finance.WhatIfScenarioSimulator\",\"AI.ItineraryCopilot\",\"AI.RouteGuideVisionDailyPlans\",\"AI.CashFlowFinOpsCopilot\",\"AI.DynamicExcelSchemaMapper\",\"AI.WorkflowStatusAdvisor\"]"
+                    IncludedCapabilitiesJson = "[\"Core.JsonWorkflowStateMachine\",\"Core.JsonServiceMapsAndMetadata\",\"Core.DynamicStatusDashboards\",\"Sourcing.MetadataHotelsOnly\",\"Sourcing.MetadataHotelCatalogSync\",\"Sourcing.DataForSeoSoftBooking\",\"Sourcing.RateHawkLiveHardBooking\",\"Finance.CashFlowAndTreasury30_60_90\",\"Finance.WhatIfScenarioSimulator\",\"AI.ItineraryCopilot\",\"AI.RouteGuideVisionDailyPlans\",\"AI.CashFlowFinOpsCopilot\",\"AI.DynamicExcelSchemaMapper\",\"AI.WorkflowStatusAdvisor\",\"AI.ChatGptBiDirectionalBridge\"]"
                 }
             };
             foreach (var p in plans)
             {
-                if (!await db.PlatformSubscriptionPlans.AnyAsync(x => x.PlanKey == p.PlanKey, ct))
+                var existingPlan = await db.PlatformSubscriptionPlans.FirstOrDefaultAsync(x => x.PlanKey == p.PlanKey, ct);
+                if (existingPlan == null)
+                {
                     db.PlatformSubscriptionPlans.Add(p);
+                }
+                else if (p.PlanKey is "Growth" or "Enterprise")
+                {
+                    // Idempotently add new Sprint M11 plan capabilities (NEVER add Website.PublicLandingLive!)
+                    var curList = JsonSerializer.Deserialize<List<string>>(existingPlan.IncludedCapabilitiesJson ?? "[]") ?? new List<string>();
+                    var targetList = JsonSerializer.Deserialize<List<string>>(p.IncludedCapabilitiesJson) ?? new List<string>();
+                    bool changed = false;
+                    foreach (var capKey in targetList)
+                    {
+                        if (!curList.Contains(capKey, StringComparer.OrdinalIgnoreCase))
+                        {
+                            curList.Add(capKey);
+                            changed = true;
+                        }
+                    }
+                    if (changed) existingPlan.IncludedCapabilitiesJson = JsonSerializer.Serialize(curList);
+                }
             }
 
             // Seed Global Capability Flags
@@ -918,7 +1059,10 @@ AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'[dbo].[{
                 ("AI.CashFlowFinOpsCopilot", "AI Cash-Flow & Treasury Copilot", "AI", "Multilingual 10-domain AR/AP/Forecast assistant."),
                 ("AI.DynamicExcelSchemaMapper", "AI Dynamic Excel Schema Mapper", "AI", "Self-learning multi-language Excel column resolver."),
                 ("AI.WorkflowStatusAdvisor", "AI Workflow Status Advisor", "AI", "Evaluates live JSON workflow guards to explain blocked transitions."),
-                ("Core.TourRoleTaskManagement", "Role-Based Tour Phase Tasks", "Core", "Status-triggered task templates, auto-assignment & personal role dashboards.")
+                ("Core.TourRoleTaskManagement", "Role-Based Tour Phase Tasks", "Core", "Status-triggered task templates, auto-assignment & personal role dashboards."),
+                ("Sourcing.MetadataHotelCatalogSync", "Unified Hotel Catalog Sync (RH/DFS)", "Sourcing", "Upserts RateHawk and DataForSEO regional hotels into tenant [dbo].[Hotels] with Contract-Rate Shield."),
+                ("AI.ChatGptBiDirectionalBridge", "Bi-Directional ChatGPT AI Bridge", "AI", "Tenant-bound OpenAPI 3.1 REST bridge with dry-run eval, approval queue & KB v1..vN rollback."),
+                ("Website.PublicLandingLive", "Public Website Landing Gate (WebsiteLive)", "Website", "Per-tenant public homepage switch at root '/'. Strictly OFF by default across all plans.")
             };
             foreach (var (key, name, cat, desc) in caps)
             {

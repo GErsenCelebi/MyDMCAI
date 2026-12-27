@@ -283,7 +283,7 @@ export default function PlatformTenantsPage() {
       const body = await res.json();
       if (!res.ok) throw new Error(body?.error || 'Impersonation failed');
 
-      const originalSessionJson = localStorage.getItem('mydmc_user_session') || undefined;
+      const originalSessionJson = sessionStorage.getItem('mydmc_user_session') || undefined;
       sessionStorage.setItem('mydmc_impersonation', JSON.stringify({
         impersonationSessionId: body.impersonationSessionId,
         tenantId: body.tenantId,
@@ -388,9 +388,9 @@ export default function PlatformTenantsPage() {
                     <td className="px-4 py-3">
                       <div className="flex items-center gap-2.5">
                         <img
-                          src={t.logoUrl || '/mydmc-logo.svg'}
+                          src={t.logoUrl || '/dmsagent-ai-icon-badge.png'}
                           alt={t.displayName}
-                          onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                          onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                           className="w-8 h-8 object-contain rounded-lg bg-slate-100 dark:bg-slate-800 p-1 shrink-0"
                         />
                         <div>
@@ -668,9 +668,9 @@ export default function PlatformTenantsPage() {
               <div className="text-xs font-semibold text-slate-500 uppercase">Organization Logo</div>
               <div className="flex items-center gap-3">
                 <img
-                  src={editTarget.logoUrl || '/mydmc-logo.svg'}
+                  src={editTarget.logoUrl || '/dmsagent-ai-icon-badge.png'}
                   alt={editTarget.displayName}
-                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                  onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                   className="h-12 max-w-[140px] object-contain rounded bg-slate-100 dark:bg-slate-800 p-1.5"
                 />
                 <div className="flex flex-col gap-2">

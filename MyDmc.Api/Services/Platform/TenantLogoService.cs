@@ -35,7 +35,7 @@ namespace MyDmc.Api.Services.Platform
     public class TenantLogoService : ITenantLogoService
     {
         public const int MaxLogoBytes = 2_097_152;
-        public const string DefaultFallbackLogoUrl = "/mydmc-logo.svg";
+        public const string DefaultFallbackLogoUrl = "/dmsagent-ai-icon-badge.png";
 
         private static readonly string[] AllowedLogoExtensions = new[] { ".png", ".jpg", ".jpeg", ".svg", ".webp" };
 

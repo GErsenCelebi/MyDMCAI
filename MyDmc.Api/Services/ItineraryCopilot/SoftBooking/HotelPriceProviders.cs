@@ -15,6 +15,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MyDmc.Api.Data;
 using MyDmc.Api.Services.Integrations;
+using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Services.ItineraryCopilot.SoftBooking
 {
@@ -338,6 +339,8 @@ namespace MyDmc.Api.Services.ItineraryCopilot.SoftBooking
         private readonly IDistributedCache? _cache;
         private readonly ILogger<HotelPricingService>? _log;
         private readonly ItineraryHotelProviderSettingsService? _vault;
+        private readonly IMetadataHotelCatalogSyncService? _catalogSync;
+        private readonly ITenantContext? _tenantContext;
         private readonly SemaphoreSlim _dbLock = new(1, 1);
 
         public HotelPricingService(
@@ -346,7 +349,9 @@ namespace MyDmc.Api.Services.ItineraryCopilot.SoftBooking
             MyDmcDbContext db,
             IDistributedCache? cache = null,
             ILogger<HotelPricingService>? log = null,
-            ItineraryHotelProviderSettingsService? vault = null)
+            ItineraryHotelProviderSettingsService? vault = null,
+            IMetadataHotelCatalogSyncService? catalogSync = null,
+            ITenantContext? tenantContext = null)
         {
             _opt = HotelPricingOptions.FromConfiguration(cfg);
             _httpFactory = httpFactory;
@@ -354,6 +359,8 @@ namespace MyDmc.Api.Services.ItineraryCopilot.SoftBooking
             _cache = cache;
             _log = log;
             _vault = vault;
+            _catalogSync = catalogSync;
+            _tenantContext = tenantContext;
         }
 
         public HotelPricingOptions Options => _opt;
@@ -478,6 +485,41 @@ namespace MyDmc.Api.Services.ItineraryCopilot.SoftBooking
                                     new DistributedCacheEntryOptions { AbsoluteExpirationRelativeToNow = TimeSpan.FromHours(Math.Max(1, effOpt.CacheHours)) }, ct);
                             }
                             catch (Exception ex) when (ex is InvalidOperationException) { }
+                        }
+                        if (_catalogSync != null)
+                        {
+                            try
+                            {
+                                var harvestTenantId = _tenantContext != null && _tenantContext.TenantId > 0 ? _tenantContext.TenantId : 1;
+                                var provTag = liveOutcome.Provider.Contains("DataForSEO", StringComparison.OrdinalIgnoreCase) ? "DFS"
+                                    : liveOutcome.Provider.Contains("RateHawk", StringComparison.OrdinalIgnoreCase) ? "RH" : "DFS";
+                                var inputs = liveOutcome.Candidates
+                                    .Where(c => !string.IsNullOrWhiteSpace(c.HotelName))
+                                    .Select(c => new SupplierHotelInput(
+                                        Name: c.HotelName,
+                                        City: string.IsNullOrWhiteSpace(c.City) ? req.City : c.City,
+                                        CountryCode: req.CountryCode,
+                                        RegionCode: null,
+                                        StarRating: c.StarRating > 0 ? c.StarRating : req.StarRating,
+                                        Provider: provTag,
+                                        DataForSeoHotelId: provTag == "DFS" ? c.ProviderHotelId : null,
+                                        ReviewScore: c.GuestRating.HasValue ? (decimal?)Math.Round(c.GuestRating.Value, 2) : null,
+                                        BenchmarkDblRateEur: c.NightlyRateDouble > 0 ? c.NightlyRateDouble : null))
+                                    .ToList();
+                                await _dbLock.WaitAsync(ct);
+                                try
+                                {
+                                    await _catalogSync.HarvestSoftBookingCandidatesAsync(harvestTenantId, inputs, ct);
+                                }
+                                finally
+                                {
+                                    _dbLock.Release();
+                                }
+                            }
+                            catch (Exception ex)
+                            {
+                                _log?.LogDebug(ex, "Passive hotel catalog harvest skipped for {City}", req.City);
+                            }
                         }
                         return liveOutcome;
                     }

@@ -16,10 +16,24 @@ namespace MyDmc.Api.Services
             "/api/tenant/bootstrap",
             "/api/tenant/directory",
             "/api/tenant/logo",
+            "/api/platform/organization/logo/file",
+            "/api/public/landing-config",
+            "/api/ai-bridge/openapi.json",
             "/openapi",
             "/scalar",
             "/swagger",
             "/favicon.ico",
+            "/favicon-16x16.png",
+            "/favicon-32x32.png",
+            "/apple-touch-icon.png",
+            "/icon-192.png",
+            "/icon-512.png",
+            "/dmsagent-ai-horizontal-dark.png",
+            "/dmsagent-ai-horizontal-light.png",
+            "/dmsagent-ai-icon-badge.png",
+            "/dmsagent-ai-icon-transparent.png",
+            "/dmsagent-ai-full-dark.png",
+            "/dmsagent-ai-full-transparent.png",
             "/logo.png",
             "/mydmc-logo.svg"
         };
@@ -77,6 +91,28 @@ namespace MyDmc.Api.Services
             {
                 await _next(context);
                 return;
+            }
+
+            // Sprint M11 (#72): Pass tenant-bound ChatGPT Bridge API keys to AiBridgeController
+            // (which enforces SHA-256 tenant binding, scopes, rate limits, and STRICT human-JWT-only governance).
+            if (path.StartsWith("/api/ai-bridge/", StringComparison.OrdinalIgnoreCase))
+            {
+                var rawBridgeKey = context.Request.Headers["X-Bridge-Api-Key"].FirstOrDefault()?.Trim();
+                if (string.IsNullOrWhiteSpace(rawBridgeKey))
+                {
+                    var hdrAuth = context.Request.Headers["Authorization"].FirstOrDefault();
+                    if (!string.IsNullOrWhiteSpace(hdrAuth) && hdrAuth.StartsWith("Bearer mydmc_brg_", StringComparison.OrdinalIgnoreCase))
+                    {
+                        rawBridgeKey = hdrAuth.Substring("Bearer ".Length).Trim();
+                    }
+                }
+                if (!string.IsNullOrWhiteSpace(rawBridgeKey) && rawBridgeKey.StartsWith("mydmc_brg_", StringComparison.OrdinalIgnoreCase))
+                {
+                    context.Items["IsBridgeApiKeyAuth"] = true;
+                    context.Items["BridgeApiKeyRaw"] = rawBridgeKey;
+                    await _next(context);
+                    return;
+                }
             }
 
             UserTokenClaims? claims = null;
@@ -201,12 +237,24 @@ namespace MyDmc.Api.Services
             var isAuditedSuperAdminImpersonation =
                 string.Equals(claims.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase) &&
                 !string.IsNullOrWhiteSpace(claims.ImpersonationSessionId);
+            var isSuperAdminControlPlaneRequest =
+                string.Equals(claims.Role, "SuperAdmin", StringComparison.OrdinalIgnoreCase) &&
+                (path.StartsWith("/api/platform/", StringComparison.OrdinalIgnoreCase) ||
+                 path.Equals("/api/platform", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWith("/api/featureflags", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWith("/api/activity/", StringComparison.OrdinalIgnoreCase) ||
+                 path.StartsWith("/api/auth/profile", StringComparison.OrdinalIgnoreCase));
 
             if (tenantContext != null && tenantContext.IsResolved && tokenTenantId != resolvedTenantId)
             {
                 if (isAuditedSuperAdminImpersonation)
                 {
                     tenantContext.EnableSuperAdminBypass(claims.ImpersonationSessionId);
+                }
+                else if (isSuperAdminControlPlaneRequest)
+                {
+                    // Allow SuperAdmin control-plane & chrome calls regardless of stale X-Tenant-Slug header;
+                    // tenant operational routes like /api/projects still require audited impersonation.
                 }
                 else
                 {

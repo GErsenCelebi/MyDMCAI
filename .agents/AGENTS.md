@@ -31,3 +31,7 @@
 - `@A-SocialAgency`: `"C:\Ersen\AIProjects_2026\Sweets_from_Dora\"`
 - `@AgentRepo_Social`: `"C:\Ersen\AIProjects_2026\AgentRepo\Social_media"`
 **Reason:** Provides deterministic, persistent cross-team directory resolution across Uno_ERP, Nebuchadnezzar, Enterprise-DAI, QuantumAI Benchmarking, and Social Media Agent ecosystems.
+
+## 8. Mandatory Primary Target Teams
+**Rule:** ALL prompts, specifications, bug fixes, architectural decisions, and AI/engineering tasks submitted in this workspace MUST be routed to and executed on behalf of `@NebukadnezzarTeam` (`C:\Ersen\Projects_2025\AntiG\ScrumTeamSimulator\Agents`) and `@Enterprise-DAI` (`C:\Ersen\Projects_2025\AntiG\AITeam`) as the primary target teams, with no exception.
+**Reason:** Explicitly mandated by the project owner to ensure unified delivery ownership across both core engineering and AI teams for every request.

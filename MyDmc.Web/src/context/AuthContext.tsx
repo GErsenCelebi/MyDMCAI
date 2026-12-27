@@ -11,6 +11,7 @@ import {
   getLoginRedirectUrl,
   authenticateUserAsync, 
   logoutUser, 
+  syncActiveTabCookie,
   isAuthenticated as checkIsAuthenticated 
 } from '@/lib/auth';
 
@@ -68,11 +69,7 @@ function ensureGlobalAuthFetchInstalled(): void {
     ) {
       try {
         const mergedHeaders = new Headers(init?.headers || (input instanceof Request ? input.headers : undefined));
-        const selectedSlug = getSelectedTenantSlug();
         const isLoginCall = lowerUrl.includes('/api/auth/login');
-        if (!isLoginCall && selectedSlug && !mergedHeaders.has('X-Tenant-Slug')) {
-          mergedHeaders.set('X-Tenant-Slug', selectedSlug);
-        }
         if (isProtectedApiRequest) {
           const authHeaders = getAuthHeaders();
           for (const [k, v] of Object.entries(authHeaders)) {
@@ -80,6 +77,10 @@ function ensureGlobalAuthFetchInstalled(): void {
               mergedHeaders.set(k, v);
             }
           }
+        }
+        const selectedSlug = getSelectedTenantSlug();
+        if (!isLoginCall && selectedSlug && !mergedHeaders.has('X-Tenant-Slug')) {
+          mergedHeaders.set('X-Tenant-Slug', selectedSlug);
         }
         init = { ...init, headers: mergedHeaders };
       } catch {
@@ -132,11 +133,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const router = useRouter();
 
-  // Initialize session and event listeners on mount
+  // Initialize per-tab session and event listeners on mount
   useEffect(() => {
     try {
       const activeUser = getCurrentUser();
       setUser(activeUser);
+      if (activeUser?.token) {
+        syncActiveTabCookie(activeUser.token);
+      }
     } catch (err) {
       console.error('Failed to load user session:', err);
       setUser(null);
@@ -144,14 +148,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     }
 
-    // Cross-tab session sync listener
-    const handleStorageChange = (e: StorageEvent) => {
-      if (e.key === 'mydmc_user_session') {
-        const updated = getCurrentUser();
-        setUser(updated);
-        if (!updated && !isLoginPath(window.location.pathname)) {
-          router.replace(getLoginRedirectUrl(getSelectedTenantSlug(), false));
-        }
+    // Keep the shared auth cookie aligned only with the currently focused tab (never hijack other tabs)
+    const syncFocusedTabCookie = () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') return;
+      const active = getCurrentUser();
+      if (active?.token) {
+        syncActiveTabCookie(active.token);
       }
     };
 
@@ -178,29 +180,34 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     };
 
-    window.addEventListener('storage', handleStorageChange);
+    window.addEventListener('focus', syncFocusedTabCookie);
+    document.addEventListener('visibilitychange', syncFocusedTabCookie);
     window.addEventListener('uno-erp-auth-expired', handleAuthExpired);
     window.addEventListener('mydmc-tenant-boundary-violation', handleTenantMismatch);
 
     return () => {
-      window.removeEventListener('storage', handleStorageChange);
+      window.removeEventListener('focus', syncFocusedTabCookie);
+      document.removeEventListener('visibilitychange', syncFocusedTabCookie);
       window.removeEventListener('uno-erp-auth-expired', handleAuthExpired);
       window.removeEventListener('mydmc-tenant-boundary-violation', handleTenantMismatch);
     };
   }, [router]);
 
   const login = useCallback(async (email: string, pass: string, tenantSlug?: string, isPlatformLogin?: boolean) => {
-    setIsLoading(true);
-    try {
-      const result = await authenticateUserAsync(email, pass, tenantSlug, isPlatformLogin);
-      if (result.success && result.user) {
-        setUser(result.user);
-        return result;
+    const result = await authenticateUserAsync(email, pass, tenantSlug, isPlatformLogin);
+    if (result.success && result.user) {
+      setUser(result.user);
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('mydmc-auth-login', {
+          detail: {
+            tenantSlug: result.user.tenantSlug || tenantSlug || '',
+            isPlatformLogin: Boolean(result.user.isPlatformLogin ?? isPlatformLogin)
+          }
+        }));
       }
       return result;
-    } finally {
-      setIsLoading(false);
     }
+    return result;
   }, []);
 
   const logout = useCallback(() => {
@@ -212,8 +219,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       window.dispatchEvent(new CustomEvent('uno-erp-logout'));
     }
     logoutUser();
-    setUser(null);
-    router.replace(targetLogin);
+    if (typeof window !== 'undefined') {
+      window.location.replace(targetLogin);
+    } else {
+      setUser(null);
+      router.replace(targetLogin);
+    }
   }, [router, user]);
 
   const hasRole = useCallback((...roles: string[]) => {

@@ -118,6 +118,20 @@ export default function RateHawkHardBookingModal({
             <div>
               <h3 className="text-sm font-extrabold">RateHawk Live Hard-Booking Console</h3>
               <p className="text-[11px] text-slate-300">{tourService.description}</p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1" data-testid="hardbooking-supplier-badge">
+                <span className="px-2 py-0.5 rounded bg-cyan-500/20 text-cyan-200 text-[10px] font-bold">
+                  {tourService.rateHawkHid
+                    ? `RH HID: ${tourService.rateHawkHid}`
+                    : tourService.dataForSeoHotelId
+                    ? `DFS ID: ${tourService.dataForSeoHotelId}`
+                    : "Manual / Contracted Hotel"}
+                </span>
+                {tourService.rateHawkHotelSlug && (
+                  <span className="px-2 py-0.5 rounded bg-white/10 text-slate-200 text-[10px] font-mono">
+                    {tourService.rateHawkHotelSlug}
+                  </span>
+                )}
+              </div>
             </div>
           </div>
           <button type="button" onClick={onClose} className="p-1.5 rounded-lg hover:bg-white/10 cursor-pointer">

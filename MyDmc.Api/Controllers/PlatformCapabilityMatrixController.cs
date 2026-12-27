@@ -6,6 +6,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models.Platform;
 using MyDmc.Api.Services.Platform;
@@ -25,15 +26,18 @@ namespace MyDmc.Api.Controllers
         private readonly MyDmcDbContext _db;
         private readonly ITenantContext _tenantContext;
         private readonly ITenantCapabilityService _capabilities;
+        private readonly IMemoryCache? _cache;
 
         public PlatformCapabilityMatrixController(
             MyDmcDbContext db,
             ITenantContext tenantContext,
-            ITenantCapabilityService capabilities)
+            ITenantCapabilityService capabilities,
+            IMemoryCache? cache = null)
         {
             _db = db;
             _tenantContext = tenantContext;
             _capabilities = capabilities;
+            _cache = cache;
         }
 
         private string Role() => (Request?.Headers["X-User-Role"].FirstOrDefault() ?? string.Empty).Trim();
@@ -140,6 +144,10 @@ namespace MyDmc.Api.Controllers
             }
             await _db.SaveChangesAsync(ct);
             _capabilities.InvalidateTenantCache(tenantId);
+            if (string.Equals(req.CapabilityKey, PublicLandingController.CapabilityKey, StringComparison.OrdinalIgnoreCase))
+            {
+                PublicLandingController.InvalidateLandingCache(_cache, tenantId);
+            }
 
             var effective = await _capabilities.IsEnabledAsync(tenantId, req.CapabilityKey, null, ct);
             return Ok(new { ov.TenantId, ov.CapabilityKey, ov.OverrideState, effective });

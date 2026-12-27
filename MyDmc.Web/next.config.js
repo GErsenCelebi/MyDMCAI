@@ -17,6 +17,14 @@ if (isBuild) {
     {
       source: '/uploads/:path*',
       destination: 'http://localhost:8101/uploads/:path*'
+    },
+    {
+      source: '/platform/login',
+      destination: '/login'
+    },
+    {
+      source: '/:slug((?!api|_next|uploads|platform|login|dashboard|projects|tours|tour-calendar|master-data|finance|bookings|settings|my-dashboard|reports|audit-logs|guide)[^/]+)/login',
+      destination: '/login'
     }
   ];
 }

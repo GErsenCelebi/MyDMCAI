@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { LayoutDashboard, Database, ChevronLeft, ChevronRight, ChevronDown, Map, Settings, Layers, Folder, LayoutTemplate, LogOut, History, Users, TrendingUp, Sun, Moon, FileText, Menu, X, BarChart3, Landmark, Clock, FileSpreadsheet, Sparkles, CreditCard } from 'lucide-react';
+import { LayoutDashboard, Database, ChevronLeft, ChevronRight, ChevronDown, Map, Settings, Layers, Folder, LayoutTemplate, LogOut, History, Users, TrendingUp, Sun, Moon, FileText, Menu, X, BarChart3, Landmark, Clock, FileSpreadsheet, Sparkles, CreditCard, ShieldCheck } from 'lucide-react';
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTenantBootstrap } from '@/context/TenantBootstrapContext';
@@ -18,12 +18,22 @@ export default function Sidebar() {
   const phase2TreasuryEnabled = useFeatureFlag(FEATURE_FLAGS.CashFlow_Phase2_TreasuryOpex);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [isMobileViewport, setIsMobileViewport] = useState(false);
   const [isDashboardOpen, setIsDashboardOpen] = useState(true);
   const [isProjectsOpen, setIsProjectsOpen] = useState(true);
 
   useEffect(() => {
     setMobileOpen(false);
   }, [pathname]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !window.matchMedia) return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const sync = () => setIsMobileViewport(mq.matches);
+    sync();
+    mq.addEventListener('change', sync);
+    return () => mq.removeEventListener('change', sync);
+  }, []);
 
   const handleLogout = () => {
     logout();
@@ -36,6 +46,19 @@ export default function Sidebar() {
 
   const isProjectsActive = pathname?.startsWith('/projects') || pathname?.startsWith('/tours');
   const isToursActive = pathname?.startsWith('/tours');
+  const isSuperAdmin = user?.role?.toLowerCase() === 'superadmin';
+  const isAdmin = user?.role === 'Administrator' || isSuperAdmin;
+  const hasAdminMenuItems = isSuperAdmin || isAdmin || user?.role !== 'Guide';
+  const isUserAccountsActive = pathname === '/settings' || pathname === '/settings/';
+  const isPlatformContext = Boolean(user?.isPlatformLogin) || Boolean(pathname?.startsWith('/platform'));
+  const sidebarLogoSrc = isPlatformContext
+    ? (isCollapsed
+        ? '/dmsagent-ai-icon-badge.png'
+        : (isDarkMode ? '/dmsagent-ai-horizontal-dark.png' : '/dmsagent-ai-horizontal-light.png'))
+    : (tenant.branding.logoUrl || '/dmsagent-ai-icon-badge.png');
+  const sidebarLogoAlt = isPlatformContext
+    ? 'DMSAgent.AI Platform'
+    : (tenant.branding.brandName || tenant.displayName || 'Workspace Logo');
 
   const bottomItems = [
     { name: 'Master Data', href: '/master-data', icon: Database },
@@ -96,13 +119,25 @@ export default function Sidebar() {
           {isCollapsed ? <ChevronRight className="w-4 h-4" /> : <ChevronLeft className="w-4 h-4" />}
         </button>
 
-      <div className={`h-12 sm:h-14 flex items-center ${isDarkMode ? 'border-b border-slate-800/90' : 'border-b border-slate-200'} shrink-0 ${isCollapsed ? 'justify-center px-0' : 'px-3 justify-end'}`}>
+      <div
+        data-testid={!isMobileViewport ? 'workspace-topbar' : undefined}
+        className={`h-12 sm:h-14 flex items-center ${isDarkMode ? 'border-b border-slate-800/90' : 'border-b border-slate-200'} shrink-0 ${isCollapsed ? 'justify-center px-0' : 'px-3 justify-between gap-2'}`}
+      >
+        <div className="flex items-center min-w-0">
+          <img
+            src={sidebarLogoSrc}
+            alt={sidebarLogoAlt}
+            data-testid={!isMobileViewport ? 'topbar-tenant-logo' : undefined}
+            onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
+            className={isCollapsed ? 'w-8 h-8 object-contain rounded' : 'h-8 max-w-[140px] object-contain rounded'}
+          />
+        </div>
         {!isCollapsed && (
           <button
             type="button"
             onClick={toggleTheme}
             title={isDarkMode ? "Switch to Light Theme" : "Switch to Dark Theme"}
-            className={`p-1.5 rounded-lg border transition-colors cursor-pointer ${
+            className={`p-1.5 rounded-lg border transition-colors cursor-pointer shrink-0 ${
               isDarkMode 
                 ? 'bg-slate-800/80 border-slate-700 text-cyan-400 hover:bg-slate-700 hover:text-cyan-300' 
                 : 'bg-slate-100 border-slate-200 text-slate-600 hover:bg-slate-200 hover:text-slate-900'
@@ -163,7 +198,20 @@ export default function Sidebar() {
         </div>
       )}
       
-      <nav className={`flex-1 py-4 space-y-1 overflow-y-auto overflow-x-hidden ${isCollapsed ? 'px-3' : 'px-4'}`}>
+      <nav
+        data-testid="sidebar-scroll-nav"
+        className={`flex-1 min-h-0 py-3 space-y-1 overflow-y-auto overflow-x-hidden sidebar-scroll ${isCollapsed ? 'px-2.5' : 'px-3'}`}
+      >
+        {!isCollapsed && (
+          <div
+            data-testid="sidebar-section-user"
+            className={`px-2.5 pb-1 text-[10px] font-bold uppercase tracking-widest ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-500'
+            }`}
+          >
+            User Menu
+          </div>
+        )}
         {/* Dashboard with sub-menu (hidden for Guides) */}
         {user?.role !== 'Guide' && (
         <div>
@@ -357,6 +405,21 @@ export default function Sidebar() {
           </Link>
         )}
 
+        {/* My Dashboard (Personal Task Inbox — User Menu section) */}
+        <Link
+          href="/my-dashboard"
+          prefetch={false}
+          title={isCollapsed ? 'My Dashboard' : undefined}
+          className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+            pathname?.startsWith('/my-dashboard')
+              ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30 font-bold' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100 font-bold')
+              : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+          }`}
+        >
+          <Clock className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'} ${pathname?.startsWith('/my-dashboard') ? (isDarkMode ? 'text-cyan-400' : 'text-blue-600') : 'text-slate-400'}`} />
+          {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">My Dashboard</span>}
+        </Link>
+
         {/* Master Data (hidden for Guides) */}
         {user?.role !== 'Guide' && bottomItems.map((item) => {
           const Icon = item.icon;
@@ -378,9 +441,175 @@ export default function Sidebar() {
             </Link>
           );
         })}
+        {hasAdminMenuItems && (
+          <div className={`mt-3 pt-3 border-t-2 space-y-1 ${isDarkMode ? 'border-slate-700/80' : 'border-slate-200'}`}>
+            {!isCollapsed ? (
+              <div
+                data-testid="sidebar-section-admin"
+                className={`mb-1.5 px-2.5 py-1 rounded-lg flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest ${
+                  isSuperAdmin
+                    ? (isDarkMode ? 'bg-rose-500/10 text-rose-300 border border-rose-500/25' : 'bg-rose-50 text-rose-700 border border-rose-200')
+                    : (isDarkMode ? 'bg-slate-800/80 text-cyan-300 border border-slate-700/80' : 'bg-slate-100 text-slate-700 border border-slate-200')
+                }`}
+              >
+                <ShieldCheck className="w-3.5 h-3.5 shrink-0" />
+                <span>{isSuperAdmin ? 'Admin & SuperAdmin' : 'Administration'}</span>
+              </div>
+            ) : (
+              <div
+                data-testid="sidebar-section-admin"
+                className={`my-2 border-t-2 ${isDarkMode ? 'border-slate-700/80' : 'border-slate-200'}`}
+              />
+            )}
+
+            {isSuperAdmin && (
+              <Link
+                href="/platform/tenants"
+                prefetch={false}
+                title={isCollapsed ? 'Platform Tenants' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/platform/tenants')
+                    ? (isDarkMode ? 'bg-rose-500/20 text-rose-300 shadow-sm border border-rose-500/30' : 'bg-rose-50 text-rose-700 shadow-sm border border-rose-100')
+                    : (isDarkMode ? 'text-rose-300/90 hover:text-white hover:bg-slate-800/60' : 'text-rose-600 hover:bg-rose-50')
+                }`}
+              >
+                <Layers className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Platform Tenants</span>}
+              </Link>
+            )}
+
+            {isSuperAdmin && (
+              <Link
+                href="/platform/feature-matrix"
+                prefetch={false}
+                title={isCollapsed ? 'Feature Matrix' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/platform/feature-matrix')
+                    ? (isDarkMode ? 'bg-indigo-500/20 text-indigo-300 shadow-sm border border-indigo-500/30' : 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100')
+                    : (isDarkMode ? 'text-indigo-300/90 hover:text-white hover:bg-slate-800/60' : 'text-indigo-600 hover:bg-indigo-50')
+                }`}
+              >
+                <BarChart3 className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Feature Matrix</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/tour-tasks"
+                prefetch={false}
+                title={isCollapsed ? 'Tour Tasks Studio' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/tour-tasks')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <FileSpreadsheet className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Tour Tasks Studio</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/workflows"
+                prefetch={false}
+                title={isCollapsed ? 'Workflow Studio' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/workflows')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <Settings className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Workflow Studio</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/ai-workspace"
+                prefetch={false}
+                title={isCollapsed ? 'AI Workspace' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/ai-workspace')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <Sparkles className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">AI Workspace</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/billing"
+                prefetch={false}
+                title={isCollapsed ? 'Billing & Export' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/billing')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <CreditCard className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Billing &amp; Export</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/plan-and-permissions"
+                prefetch={false}
+                title={isCollapsed ? 'Plan & RBAC' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/plan-and-permissions')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <TrendingUp className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Plan &amp; RBAC</span>}
+              </Link>
+            )}
+
+            {isAdmin && (
+              <Link
+                href="/settings/organization"
+                prefetch={false}
+                title={isCollapsed ? 'Organization' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  pathname?.startsWith('/settings/organization')
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <Settings className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Organization</span>}
+              </Link>
+            )}
+
+            {user?.role !== 'Guide' && (
+              <Link
+                href="/settings"
+                prefetch={false}
+                title={isCollapsed ? 'User Accounts' : undefined}
+                className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
+                  isUserAccountsActive
+                    ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
+                    : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
+                }`}
+              >
+                <Users className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'} ${isUserAccountsActive ? (isDarkMode ? 'text-cyan-400' : 'text-blue-600') : 'text-slate-400'}`} />
+                {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">User Accounts</span>}
+              </Link>
+            )}
+          </div>
+        )}
       </nav>
 
-      <div className={`p-3 ${isDarkMode ? 'border-t border-slate-800' : 'border-t border-slate-200'} shrink-0 overflow-x-hidden ${isCollapsed ? 'px-2' : 'px-3'} space-y-1.5`}>
+      <div className={`p-2.5 ${isDarkMode ? 'border-t border-slate-800' : 'border-t border-slate-200'} shrink-0 overflow-x-hidden ${isCollapsed ? 'px-2' : 'px-3'}`}>
         <button
           type="button"
           onClick={toggleTheme}
@@ -403,164 +632,6 @@ export default function Sidebar() {
             </div>
           )}
         </button>
-
-        {user?.role?.toLowerCase() === 'superadmin' && (
-          <Link
-            href="/platform/tenants"
-            prefetch={false}
-            title={isCollapsed ? 'Platform Tenants' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/platform/tenants')
-                ? (isDarkMode ? 'bg-rose-500/20 text-rose-300 shadow-sm border border-rose-500/30' : 'bg-rose-50 text-rose-700 shadow-sm border border-rose-100')
-                : (isDarkMode ? 'text-rose-300/90 hover:text-white hover:bg-slate-800/60' : 'text-rose-600 hover:bg-rose-50')
-            }`}
-          >
-            <Layers className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Platform Tenants</span>}
-          </Link>
-        )}
-
-        {user?.role?.toLowerCase() === 'superadmin' && (
-          <Link
-            href="/platform/feature-matrix"
-            prefetch={false}
-            title={isCollapsed ? 'Feature Matrix' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/platform/feature-matrix')
-                ? (isDarkMode ? 'bg-indigo-500/20 text-indigo-300 shadow-sm border border-indigo-500/30' : 'bg-indigo-50 text-indigo-700 shadow-sm border border-indigo-100')
-                : (isDarkMode ? 'text-indigo-300/90 hover:text-white hover:bg-slate-800/60' : 'text-indigo-600 hover:bg-indigo-50')
-            }`}
-          >
-            <BarChart3 className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Feature Matrix</span>}
-          </Link>
-        )}
-
-        <Link
-          href="/my-dashboard"
-          prefetch={false}
-          title={isCollapsed ? 'My Dashboard' : undefined}
-          className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-            pathname?.startsWith('/my-dashboard')
-              ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-              : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-          }`}
-        >
-          <Clock className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-          {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">My Dashboard</span>}
-        </Link>
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/tour-tasks"
-            prefetch={false}
-            title={isCollapsed ? 'Tour Tasks Studio' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/tour-tasks')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <FileSpreadsheet className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Tour Tasks Studio</span>}
-          </Link>
-        )}
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/workflows"
-            prefetch={false}
-            title={isCollapsed ? 'Workflow Studio' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/workflows')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <Settings className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Workflow Studio</span>}
-          </Link>
-        )}
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/ai-workspace"
-            prefetch={false}
-            title={isCollapsed ? 'AI Workspace' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/ai-workspace')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <Sparkles className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">AI Workspace</span>}
-          </Link>
-        )}
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/billing"
-            prefetch={false}
-            title={isCollapsed ? 'Billing & Export' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/billing')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <CreditCard className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Billing &amp; Export</span>}
-          </Link>
-        )}
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/plan-and-permissions"
-            prefetch={false}
-            title={isCollapsed ? 'Plan & RBAC' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/plan-and-permissions')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <TrendingUp className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Plan &amp; RBAC</span>}
-          </Link>
-        )}
-
-        {(user?.role === 'Administrator' || user?.role?.toLowerCase() === 'superadmin') && (
-          <Link
-            href="/settings/organization"
-            prefetch={false}
-            title={isCollapsed ? 'Organization' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings/organization')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <Settings className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">Organization</span>}
-          </Link>
-        )}
-
-        {user?.role !== 'Guide' && (
-          <Link
-            href="/settings"
-            prefetch={false}
-            title={isCollapsed ? 'User Accounts' : undefined}
-            className={`flex items-center py-2 rounded-lg font-medium text-sm transition-colors ${isCollapsed ? 'justify-center px-0' : 'px-3'} ${
-              pathname?.startsWith('/settings')
-                ? (isDarkMode ? 'bg-cyan-500/20 text-cyan-400 shadow-sm border border-cyan-500/30' : 'bg-blue-50 text-blue-700 shadow-sm border border-blue-100')
-                : (isDarkMode ? 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60' : 'text-slate-600 hover:bg-slate-50')
-            }`}
-          >
-            <Users className={`w-4 h-4 ${isCollapsed ? 'mr-0' : 'mr-2.5'} ${pathname?.startsWith('/settings') ? (isDarkMode ? 'text-cyan-400' : 'text-blue-600') : 'text-slate-400'}`} />
-            {!isCollapsed && <span className="whitespace-nowrap overflow-hidden">User Accounts</span>}
-          </Link>
-        )}
       </div>
     </aside>
     </>

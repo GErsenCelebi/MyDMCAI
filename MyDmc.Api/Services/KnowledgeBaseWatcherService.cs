@@ -5,6 +5,8 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Security.Cryptography;
+using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using MyDmc.Api.Data;
@@ -19,6 +21,7 @@ namespace MyDmc.Api.Services
         private Timer? _debounceTimer;
         private readonly object _lock = new();
         private string? _lastTriggerReason;
+        private string? _lastContentHash;
         private bool _isDisposed;
 
         public KnowledgeBaseWatcherService(IServiceProvider serviceProvider, ILogger<KnowledgeBaseWatcherService> logger)
@@ -147,13 +150,19 @@ namespace MyDmc.Api.Services
 
             if (triggerReason == "Initial Startup Sync")
             {
+                var currentHash = ComputeWorkspaceMarkdownHash();
                 var currentCount = context.AiKnowledgeItems.Count();
-                if (currentCount >= 515)
+                if (currentCount > 0 && !string.IsNullOrEmpty(currentHash) && string.Equals(currentHash, _lastContentHash, StringComparison.Ordinal))
                 {
                     retrievalService.InvalidateCache();
-                    _logger.LogInformation("Automated Knowledge Base initial check complete: {Count} synchronized items already present.", currentCount);
+                    _logger.LogInformation("Automated Knowledge Base delta check complete: SHA-256 unchanged ({Hash}, {Count} items).", currentHash[..12], currentCount);
                     return;
                 }
+                _lastContentHash = currentHash;
+            }
+            else
+            {
+                _lastContentHash = ComputeWorkspaceMarkdownHash();
             }
 
             var indexer = new FileRepositoryIndexer(context);
@@ -164,6 +173,58 @@ namespace MyDmc.Api.Services
 
             _logger.LogInformation("Automated Knowledge Base sync complete: {Ingested} items ingested across {Files} markdown files.",
                 result.TotalKnowledgeItemsIngested, result.TotalFilesProcessed);
+        }
+
+        public static string ComputeWorkspaceMarkdownHash(IEnumerable<string>? explicitDirectories = null)
+        {
+            IEnumerable<string> dirs;
+            if (explicitDirectories != null)
+            {
+                dirs = explicitDirectories;
+            }
+            else
+            {
+                var currentDir = Directory.GetCurrentDirectory();
+                var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+                dirs = new[]
+                {
+                    Path.Combine(currentDir, "..", "UserManuals"),
+                    Path.Combine(currentDir, "UserManuals"),
+                    Path.Combine(currentDir, "wwwroot", "KB"),
+                    Path.Combine(baseDir, "wwwroot", "KB")
+                };
+            }
+
+            var files = new SortedSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var dir in dirs)
+            {
+                try
+                {
+                    if (!Directory.Exists(dir)) continue;
+                    foreach (var file in Directory.EnumerateFiles(Path.GetFullPath(dir), "*.md", SearchOption.AllDirectories))
+                    {
+                        files.Add(file);
+                    }
+                }
+                catch { }
+            }
+
+            if (files.Count == 0) return string.Empty;
+
+            using var sha = SHA256.Create();
+            foreach (var file in files)
+            {
+                try
+                {
+                    var nameBytes = Encoding.UTF8.GetBytes(Path.GetFileName(file) + "\n");
+                    sha.TransformBlock(nameBytes, 0, nameBytes.Length, null, 0);
+                    var contentBytes = File.ReadAllBytes(file);
+                    sha.TransformBlock(contentBytes, 0, contentBytes.Length, null, 0);
+                }
+                catch { }
+            }
+            sha.TransformFinalBlock(Array.Empty<byte>(), 0, 0);
+            return Convert.ToHexString(sha.Hash ?? Array.Empty<byte>()).ToLowerInvariant();
         }
 
         public Task StopAsync(CancellationToken cancellationToken)

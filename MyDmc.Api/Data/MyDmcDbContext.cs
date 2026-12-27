@@ -133,6 +133,12 @@ namespace MyDmc.Api.Data
         public DbSet<TourDailyPlan> TourDailyPlans { get; set; } = null!;
         public DbSet<TenantCatalogItem> TenantCatalogItems { get; set; } = null!;
 
+        // Sprint M11 (#72/#73 — Track B): Tenant-Bound ChatGPT Bridge, Proposals, KB Versioning & Evaluation Harness
+        public DbSet<AiBridgeApiKey> AiBridgeApiKeys { get; set; } = null!;
+        public DbSet<AiBridgeProposal> AiBridgeProposals { get; set; } = null!;
+        public DbSet<AiKnowledgeItemVersion> AiKnowledgeItemVersions { get; set; } = null!;
+        public DbSet<AiBridgeEvaluationRun> AiBridgeEvaluationRuns { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -313,6 +319,16 @@ namespace MyDmc.Api.Data
             modelBuilder.Entity<Hotel>().Property(x => x.TripleRate).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<Hotel>().Property(x => x.DblEbRoomRate).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<Hotel>().Property(x => x.DblEbPaxRate).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<Hotel>().Property(x => x.ReviewScore).HasColumnType("decimal(4,2)");
+            modelBuilder.Entity<Hotel>().Property(x => x.LastBenchmarkDblRateEur).HasColumnType("decimal(18,2)");
+            modelBuilder.Entity<Hotel>(entity =>
+            {
+                entity.HasIndex(h => new { h.TenantId, h.RateHawkHid })
+                    .HasFilter("[RateHawkHid] IS NOT NULL");
+                entity.HasIndex(h => new { h.TenantId, h.DataForSeoHotelId })
+                    .HasFilter("[DataForSeoHotelId] IS NOT NULL");
+                entity.HasIndex(h => new { h.TenantId, h.CityNormalized, h.StarRating });
+            });
             modelBuilder.Entity<Project>().Property(x => x.ApproxBudget).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<TourService>().Property(x => x.Quantity).HasColumnType("decimal(18,2)");
             modelBuilder.Entity<TourExcursionSale>().Property(x => x.UnitPrice).HasColumnType("decimal(18,2)");
@@ -403,6 +419,27 @@ namespace MyDmc.Api.Data
             modelBuilder.Entity<TenantCatalogItem>(entity =>
             {
                 entity.HasIndex(c => new { c.TenantId, c.CatalogKey, c.ItemCode }).IsUnique();
+            });
+
+            modelBuilder.Entity<AiBridgeApiKey>(entity =>
+            {
+                entity.HasIndex(k => k.KeyHashSha256).IsUnique();
+                entity.HasIndex(k => new { k.TenantId, k.IsRevoked });
+            });
+
+            modelBuilder.Entity<AiBridgeProposal>(entity =>
+            {
+                entity.HasIndex(p => new { p.TenantId, p.Status, p.CreatedAtUtc });
+            });
+
+            modelBuilder.Entity<AiKnowledgeItemVersion>(entity =>
+            {
+                entity.HasIndex(v => new { v.TenantId, v.KnowledgeItemId, v.VersionNumber }).IsUnique();
+            });
+
+            modelBuilder.Entity<AiBridgeEvaluationRun>(entity =>
+            {
+                entity.HasIndex(e => new { e.TenantId, e.Domain, e.CreatedAtUtc });
             });
 
             foreach (var relationship in modelBuilder.Model.GetEntityTypes().SelectMany(e => e.GetForeignKeys()))

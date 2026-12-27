@@ -55,6 +55,7 @@ namespace MyDmc.Api.Services
         public const string CashFlow_Phase4_ScenarioSimulator = "CashFlow_Phase4_ScenarioSimulator";
         public const string CashFlow_AiCopilotE2E = "CashFlow_AiCopilotE2E";
         public const string RateHawk_SoftBookingItinerary = "RateHawk_SoftBookingItinerary";
+        public const string WebsiteLive = "WebsiteLive";
 
         public static readonly IReadOnlyList<FeatureFlagDefinition> Release29112026Definitions =
             new List<FeatureFlagDefinition>
@@ -268,7 +269,15 @@ namespace MyDmc.Api.Services
                     58,
                     "Backend",
                     CategoryModernization,
-                    true)
+                    true),
+                new(
+                    WebsiteLive,
+                    "Public Website Landing Page (WebsiteLive)",
+                    "Per-tenant switch controlling whether root '/' renders the white-label public homepage (ON) or redirects straight to /{slug}/login (OFF by default).",
+                    76,
+                    "Fullstack",
+                    CategoryModernization,
+                    false)
             };
 
         public static readonly IReadOnlyList<FeatureFlagDefinition> AllDefinitions =

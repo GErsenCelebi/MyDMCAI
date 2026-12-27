@@ -36,6 +36,7 @@ export const FEATURE_FLAGS = {
   CashFlow_Phase4_ScenarioSimulator: 'CashFlow_Phase4_ScenarioSimulator',
   CashFlow_AiCopilotE2E: 'CashFlow_AiCopilotE2E',
   RateHawk_SoftBookingItinerary: 'RateHawk_SoftBookingItinerary',
+  WebsiteLive: 'WebsiteLive',
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -291,6 +292,17 @@ const DEFAULT_MODERNIZATION_CATALOG: FeatureFlagItem[] = [
     category: 'Modernization',
     allowedRoles: 'Administrator,Manager,TourAdmin',
     description: 'Activates stateless RateHawk /multicomplete & /serp/region soft-booking matrix, Elastic TPL->DBL+SGL split, EU EC 561/2006 route solver & ProjectItinerary snapshots.',
+  },
+  {
+    key: FEATURE_FLAGS.WebsiteLive,
+    displayName: 'Public Website Landing Page (WebsiteLive)',
+    isEnabled: false,
+    issueNumber: '#76',
+    layer: 'Frontend',
+    category: 'Modernization',
+    allowedRoles: 'Administrator,SuperAdmin',
+    safetyNote: 'STRICTLY OFF by default across ALL plans. When OFF, "/" redirects directly to tenant login or workspace dashboard.',
+    description: 'Enables the white-label public marketing homepage at "/" with an ERP Login CTA button.',
   },
 ];
 

@@ -71,5 +71,28 @@ namespace MyDmc.Api.Models
         public string? BankAccountIban { get; set; }
         public string? BankSwiftBic { get; set; }
         public string? VatNumber { get; set; }
+
+        // Sprint M11 (#69 — Track A): Unified Metadata Hotel Supplier Sync (RH / DFS)
+        [System.ComponentModel.DataAnnotations.MaxLength(30)]
+        public string SupplierSource { get; set; } = "CONTRACTED";
+        public bool HasDirectContract { get; set; } = true;
+        public bool IsRateHawkSynced { get; set; } = false;
+        public bool IsDataForSeoSynced { get; set; } = false;
+        public long? RateHawkHid { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(180)]
+        public string? RateHawkHotelSlug { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(120)]
+        public string? DataForSeoHotelId { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(100)]
+        public string? CityNormalized { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(10)]
+        public string? CountryCode { get; set; }
+        [System.ComponentModel.DataAnnotations.MaxLength(60)]
+        public string? RegionCode { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(4,2)")]
+        public decimal? ReviewScore { get; set; }
+        [System.ComponentModel.DataAnnotations.Schema.Column(TypeName = "decimal(18,2)")]
+        public decimal? LastBenchmarkDblRateEur { get; set; }
+        public DateTime? LastSupplierSyncAtUtc { get; set; }
     }
 }

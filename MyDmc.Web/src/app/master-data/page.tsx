@@ -1,6 +1,6 @@
 "use client"
 import React, { useEffect, useState, FormEvent, useRef, useCallback, useMemo } from 'react';
-import { Search, Bell, LayoutDashboard, Users, CalendarDays, LineChart, Settings, Plus, X, Trash2, Edit2, Database, MapPin, Star, Phone, FileText, Truck, Clock, DollarSign, BarChart3, TrendingUp, Target, Activity, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, Loader2, LayoutTemplate, Sparkles, RefreshCw, Package, Folder, Flag, ShieldCheck, Layers, ShieldAlert, Compass } from 'lucide-react';
+import { Search, Bell, LayoutDashboard, Users, CalendarDays, LineChart, Settings, Plus, X, Trash2, Edit2, Database, MapPin, Star, Phone, FileText, Truck, Clock, DollarSign, BarChart3, TrendingUp, Target, Activity, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Upload, FileSpreadsheet, CheckCircle2, AlertCircle, Download, Loader2, LayoutTemplate, Sparkles, RefreshCw, Package, Folder, Flag, ShieldCheck, Layers, ShieldAlert, Compass, Globe } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { getCurrentUser, getAuthHeaders, UserSession } from '@/lib/auth';
 import { getApiUrl } from '@/lib/apiConfig';
@@ -766,6 +766,57 @@ export default function MasterDataPage() {
   const [testSearchResults, setTestSearchResults] = useState<any[] | null>(null);
   const [isSearchingTest, setIsSearchingTest] = useState(false);
 
+  // Sprint M11 (#70 — Track A): Unified [Hotels] Supplier Sync state
+  const [hotelSourceFilter, setHotelSourceFilter] = useState<string>('ALL');
+  const [hotelCityFilter, setHotelCityFilter] = useState<string>('');
+  const [hotelRegionFilter, setHotelRegionFilter] = useState<string>('ALL');
+  const [hotelSyncCapEnabled, setHotelSyncCapEnabled] = useState<boolean>(false);
+  const [syncModalOpen, setSyncModalOpen] = useState<boolean>(false);
+  const [syncRegionCode, setSyncRegionCode] = useState<string>('CENTRAL_EUROPE');
+  const [syncCities, setSyncCities] = useState<string>('Prague, Vienna');
+  const [syncProvider, setSyncProvider] = useState<string>('ALL');
+  const [syncRunning, setSyncRunning] = useState<boolean>(false);
+  const [syncResult, setSyncResult] = useState<any | null>(null);
+
+  useEffect(() => {
+    fetch(`${API}/tenant/plan-and-permissions`, { headers: getAuthHeaders() })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const caps = d?.effectiveCapabilities || {};
+        setHotelSyncCapEnabled(Boolean(caps['Sourcing.MetadataHotelCatalogSync']));
+      })
+      .catch(() => setHotelSyncCapEnabled(false));
+  }, []);
+
+  const handleRunRegionalHotelSync = async () => {
+    setSyncRunning(true);
+    setSyncResult(null);
+    try {
+      const cities = syncCities.split(',').map(c => c.trim()).filter(Boolean);
+      const res = await fetch(`${API}/hotels/supplier-sync`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({
+          regionCode: syncRegionCode,
+          cities: cities.length > 0 ? cities : undefined,
+          starRatings: [3, 4, 5],
+          provider: syncProvider
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setSyncResult({ error: body.error || `HTTP ${res.status}` });
+      } else {
+        setSyncResult(body);
+        await fetchTabItems('hotels');
+      }
+    } catch (e: any) {
+      setSyncResult({ error: e?.message || 'Sync failed.' });
+    } finally {
+      setSyncRunning(false);
+    }
+  };
+
   const handleTestSearch = async () => {
     if (!testSearchQuery.trim()) return;
     setIsSearchingTest(true);
@@ -1287,6 +1338,39 @@ export default function MasterDataPage() {
                         </label>
                       </>
                     )}
+                    {activeTab === 'hotels' && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <select
+                          data-testid="hotel-source-filter"
+                          value={hotelSourceFilter}
+                          onChange={e => { setHotelSourceFilter(e.target.value); setCurrentPage(1); }}
+                          className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs font-semibold"
+                        >
+                          <option value="ALL">All Sources</option>
+                          <option value="CONTRACTED">Contracted Only</option>
+                          <option value="RATEHAWK">RateHawk (RH)</option>
+                          <option value="DATAFORSEO">DataForSEO (DFS)</option>
+                          <option value="DUAL">Dual-Linked (RH+DFS)</option>
+                        </select>
+                        <input
+                          data-testid="hotel-city-filter"
+                          value={hotelCityFilter}
+                          onChange={e => { setHotelCityFilter(e.target.value); setCurrentPage(1); }}
+                          placeholder="Filter city..."
+                          className="px-2.5 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-xs w-28"
+                        />
+                        {hotelSyncCapEnabled && (
+                          <button
+                            type="button"
+                            data-testid="fetch-regional-hotels-btn"
+                            onClick={() => { setSyncResult(null); setSyncModalOpen(true); }}
+                            className="flex items-center px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-teal-600 hover:from-cyan-700 hover:to-teal-700 text-white font-semibold rounded-xl shadow-sm transition-all text-xs cursor-pointer"
+                          >
+                            <Globe className="w-3.5 h-3.5 mr-1.5" /> Fetch Regional Hotels
+                          </button>
+                        )}
+                      </div>
+                    )}
                     {activeTab !== 'aiKnowledge' && (
                       <button onClick={() => openModal()} className="flex items-center px-3.5 py-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold rounded-xl shadow-sm transition-all text-xs">
                         <Plus className="w-4 h-4 mr-1.5" /> Add {currentConfig.title}
@@ -1383,6 +1467,14 @@ export default function MasterDataPage() {
 
                 {(() => {
                   const filteredData = data.filter(item => {
+                    if (activeTab === 'hotels') {
+                      if (hotelSourceFilter === 'CONTRACTED' && !item.hasDirectContract) return false;
+                      if (hotelSourceFilter === 'RATEHAWK' && !item.isRateHawkSynced) return false;
+                      if (hotelSourceFilter === 'DATAFORSEO' && !item.isDataForSeoSynced) return false;
+                      if (hotelSourceFilter === 'DUAL' && !(item.isRateHawkSynced && item.isDataForSeoSynced)) return false;
+                      if (hotelRegionFilter !== 'ALL' && String(item.regionCode || '').toUpperCase() !== hotelRegionFilter) return false;
+                      if (hotelCityFilter.trim() && !String(item.location || '').toLowerCase().includes(hotelCityFilter.trim().toLowerCase())) return false;
+                    }
                     if (!searchQuery.trim()) return true;
                     const q = searchQuery.toLowerCase();
                     return currentConfig.fields.some(f => {
@@ -1431,7 +1523,7 @@ export default function MasterDataPage() {
                                 <tr key={item.id || idx} className="hover:bg-slate-50 dark:hover:bg-slate-800/50 transition-colors">
                                   {currentConfig.fields.map(f => (
                                     <td key={f.key} className="px-6 py-4 whitespace-nowrap">
-                                      <div className="text-sm font-medium text-slate-900 dark:text-slate-200">
+                                      <div className="text-sm font-medium text-slate-900 dark:text-slate-200 flex flex-wrap items-center gap-1.5">
                                         {f.type === 'select' 
                                           ? (selectOptions[f.key]?.find(opt => opt.id === item[f.key])?.[(f as any).optionLabel || 'name'] || item[f.key]) 
                                           : f.type === 'image' && item[f.key]
@@ -1439,6 +1531,19 @@ export default function MasterDataPage() {
                                             : f.type === 'boolean'
                                               ? (item[f.key] ? 'Yes' : 'No')
                                               : (item[f.key] || '-')}
+                                        {activeTab === 'hotels' && f.key === 'name' && (
+                                          <span className="inline-flex items-center gap-1">
+                                            {item.hasDirectContract && (
+                                              <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-[10px] font-bold">Contracted</span>
+                                            )}
+                                            {item.isRateHawkSynced && (
+                                              <span className="px-1.5 py-0.5 rounded bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-[10px] font-bold">RH</span>
+                                            )}
+                                            {item.isDataForSeoSynced && (
+                                              <span className="px-1.5 py-0.5 rounded bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold">DFS</span>
+                                            )}
+                                          </span>
+                                        )}
                                       </div>
                                     </td>
                                   ))}
@@ -1707,6 +1812,36 @@ export default function MasterDataPage() {
                       </div>
                     </div>
                   </div>
+                  {/* Sprint M11: Contract-Rate Shield Toggle */}
+                  <div className="flex flex-wrap items-center justify-between gap-2 p-3 rounded-xl bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-700">
+                    <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 dark:text-slate-200 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        data-testid="hotel-direct-contract-toggle"
+                        checked={Boolean(formData.hasDirectContract)}
+                        onChange={async (e) => {
+                          const next = e.target.checked;
+                          setFormData({ ...formData, hasDirectContract: next });
+                          if (editingItem?.id) {
+                            await fetch(`${API}/hotels/${editingItem.id}/direct-contract`, {
+                              method: 'PATCH',
+                              headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+                              body: JSON.stringify({ hasDirectContract: next })
+                            }).catch(() => {});
+                          }
+                        }}
+                        className="w-4 h-4 rounded text-emerald-600"
+                      />
+                      <span>Direct Contract Rate Shield (protect contracted rates from supplier sync overwrites)</span>
+                    </label>
+                    {(formData.lastBenchmarkDblRateEur || formData.rateHawkHid || formData.dataForSeoHotelId) && (
+                      <div className="text-[11px] font-mono text-slate-500">
+                        {formData.rateHawkHid ? `RH:${formData.rateHawkHid} ` : ''}
+                        {formData.dataForSeoHotelId ? `DFS:${formData.dataForSeoHotelId} ` : ''}
+                        {formData.lastBenchmarkDblRateEur ? `Bench: €${formData.lastBenchmarkDblRateEur}` : ''}
+                      </div>
+                    )}
+                  </div>
                 </>
               ) : (
                 /* Dynamic Multi-column Grid for Generic Master Data Forms */
@@ -1879,6 +2014,59 @@ export default function MasterDataPage() {
             <div className="px-6 py-4 border-t border-slate-100 dark:border-slate-800 bg-slate-50/80 dark:bg-slate-900/80 flex justify-end space-x-3 shrink-0">
               <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2.5 text-slate-600 dark:text-slate-400 font-semibold text-xs hover:bg-slate-200/60 dark:hover:bg-slate-800 rounded-xl transition-colors">Cancel</button>
               <button type="submit" form="master-data-modal-form" className="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs rounded-xl shadow-md transition-all">{editingItem ? 'Save Changes' : 'Create Record'}</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Sprint M11 (#70): Fetch Regional Hotels Supplier Sync Modal */}
+      {syncModalOpen && (
+        <div className="fixed inset-0 z-[70] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4" data-testid="regional-hotel-sync-modal">
+          <div className="bg-white dark:bg-[#1E293B] rounded-2xl shadow-2xl w-full max-w-lg border border-slate-200 dark:border-slate-700 overflow-hidden">
+            <div className="px-5 py-4 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
+              <div className="font-bold text-sm flex items-center gap-2"><Globe className="w-4 h-4 text-cyan-600" /> Fetch Regional Hotels (RH / DFS Sync)</div>
+              <button type="button" onClick={() => setSyncModalOpen(false)} className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"><X className="w-4 h-4" /></button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <p className="text-slate-500">
+                Upserts supplier hotel catalogs into your tenant-scoped Master Data with 3-tier de-duplication. Direct contracted hotel rates are strictly shielded.
+              </p>
+              <label className="block space-y-1">
+                <span className="font-semibold">Region Preset</span>
+                <select value={syncRegionCode} onChange={e => setSyncRegionCode(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent">
+                  <option value="CENTRAL_EUROPE">Central Europe (Prague, Vienna, Budapest)</option>
+                  <option value="ANDALUSIA">Andalusia (Seville, Granada, Cordoba, Malaga)</option>
+                  <option value="BAVARIA_ALPS">Bavaria &amp; Alps (Munich, Salzburg, Hallstatt)</option>
+                  <option value="ITALY_CLASSIC">Italy Classic (Rome, Florence, Venice)</option>
+                  <option value="IBERIA">Iberia (Madrid, Seville, Lisbon)</option>
+                  <option value="NORDICS">Nordics (Copenhagen, Oslo, Stockholm)</option>
+                </select>
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">Cities (comma-separated override)</span>
+                <input value={syncCities} onChange={e => setSyncCities(e.target.value)} placeholder="Prague, Vienna" className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent" />
+              </label>
+              <label className="block space-y-1">
+                <span className="font-semibold">Supplier Provider</span>
+                <select value={syncProvider} onChange={e => setSyncProvider(e.target.value)} className="w-full px-3 py-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-transparent">
+                  <option value="ALL">Both RateHawk (RH) &amp; DataForSEO (DFS)</option>
+                  <option value="RH">RateHawk (RH) Only</option>
+                  <option value="DFS">DataForSEO (DFS) Only</option>
+                </select>
+              </label>
+              {syncResult && (
+                <div data-testid="regional-hotel-sync-result" className={`p-3 rounded-xl border ${syncResult.error ? 'bg-rose-50 border-rose-200 text-rose-700' : 'bg-emerald-50 border-emerald-200 text-emerald-800'}`}>
+                  {syncResult.error
+                    ? syncResult.error
+                    : `Processed ${syncResult.totalProcessed}: ${syncResult.insertedCount} inserted, ${syncResult.updatedCount} updated, ${syncResult.shieldedContractCount} contract-shielded.`}
+                </div>
+              )}
+            </div>
+            <div className="px-5 py-3 border-t border-slate-200 dark:border-slate-800 flex justify-end gap-2">
+              <button type="button" onClick={() => setSyncModalOpen(false)} className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-500 cursor-pointer">Close</button>
+              <button type="button" data-testid="run-regional-hotel-sync-btn" disabled={syncRunning} onClick={handleRunRegionalHotelSync} className="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-700 text-white text-xs font-bold cursor-pointer">
+                {syncRunning ? 'Syncing...' : 'Run Supplier Sync'}
+              </button>
             </div>
           </div>
         </div>

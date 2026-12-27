@@ -51,6 +51,12 @@ export interface ItineraryDay {
   MandatoryRestStopInserted?: boolean;
   RestStopLocation?: string;
   Description: string;
+  HotelId?: number | null;
+  HotelName?: string;
+  RateHawkHid?: number | null;
+  DataForSeoHotelId?: string;
+  HotelSource?: string;
+  HotelNightlyRateEur?: number | null;
 }
 
 export interface ProjectItinerary {
@@ -155,6 +161,8 @@ export default function ProjectItinerariesTab({ project, projectId }: ProjectIti
   const [statusFilter, setStatusFilter] = useState('All');
   const [expandedIds, setExpandedIds] = useState<Set<number>>(new Set());
   const [notification, setNotification] = useState<string | null>(null);
+  const [catalogHotels, setCatalogHotels] = useState<any[]>([]);
+  const [refreshingDayIdx, setRefreshingDayIdx] = useState<number | null>(null);
 
   // Modal states
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -236,7 +244,59 @@ export default function ProjectItinerariesTab({ project, projectId }: ProjectIti
     if (projectId) {
       fetchItineraries();
     }
+    fetch(`${API}/hotels`, { headers: getAuthHeaders() })
+      .then(r => (r.ok ? r.json() : []))
+      .then(list => setCatalogHotels(Array.isArray(list) ? list : []))
+      .catch(() => setCatalogHotels([]));
   }, [projectId]);
+
+  const handleSelectDayHotel = (idx: number, hotelIdRaw: string) => {
+    if (!hotelIdRaw) {
+      setModalDays(prev => {
+        const copy = [...prev];
+        copy[idx] = { ...copy[idx], HotelId: null, HotelName: undefined, RateHawkHid: null, DataForSeoHotelId: undefined, HotelSource: undefined, HotelNightlyRateEur: null };
+        return copy;
+      });
+      return;
+    }
+    const h = catalogHotels.find(x => String(x.id) === hotelIdRaw);
+    if (!h) return;
+    setModalDays(prev => {
+      const copy = [...prev];
+      copy[idx] = {
+        ...copy[idx],
+        HotelId: h.id,
+        HotelName: h.name,
+        RateHawkHid: h.rateHawkHid ?? null,
+        DataForSeoHotelId: h.dataForSeoHotelId ?? undefined,
+        HotelSource: h.hasDirectContract ? 'CONTRACTED' : (h.isRateHawkSynced ? 'RATEHAWK' : (h.isDataForSeoSynced ? 'DATAFORSEO' : 'MANUAL')),
+        HotelNightlyRateEur: Number(h.doubleRoomRate || h.lastBenchmarkDblRateEur || 0) || null
+      };
+      return copy;
+    });
+  };
+
+  const handleRefreshDayHotelRate = async (idx: number, hotelId: number) => {
+    setRefreshingDayIdx(idx);
+    try {
+      const res = await fetch(`${API}/hotels/${hotelId}/refresh-supplier-rate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ adults: 2, currency: 'EUR' })
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setModalDays(prev => {
+          const copy = [...prev];
+          copy[idx] = { ...copy[idx], HotelNightlyRateEur: data.benchmarkDblRateEur };
+          return copy;
+        });
+        showNotification(`Refreshed live rate for ${data.hotelName}: €${data.benchmarkDblRateEur}/DBL`);
+      }
+    } finally {
+      setRefreshingDayIdx(null);
+    }
+  };
 
   useEffect(() => {
     const handleDataUpdate = (e: any) => {
@@ -1459,6 +1519,43 @@ export default function ProjectItinerariesTab({ project, projectId }: ProjectIti
                             className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-slate-200"
                           />
                         </div>
+                      </div>
+
+                      {/* Sprint M11 (#70): Unified Hotel Picker & Live Benchmark Refresh */}
+                      <div className="flex flex-wrap items-center gap-2 pt-1">
+                        <div className="flex-1 min-w-[200px]">
+                          <label className="block text-[10px] font-semibold text-slate-400 mb-0.5">Overnight Hotel (Unified Master Data)</label>
+                          <select
+                            data-testid="itinerary-hotel-picker"
+                            value={day.HotelId ?? ''}
+                            onChange={e => handleSelectDayHotel(idx, e.target.value)}
+                            className="w-full bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2 py-1 text-xs text-slate-800 dark:text-slate-200"
+                          >
+                            <option value="">— No hotel assigned —</option>
+                            {catalogHotels.map(h => (
+                              <option key={h.id} value={h.id}>
+                                {h.name} ({h.location || 'EU'}, {h.starRating || 4}★)
+                                {h.hasDirectContract ? ' [Contracted]' : h.isRateHawkSynced ? ' [RH]' : h.isDataForSeoSynced ? ' [DFS]' : ''}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        {day.HotelId && (
+                          <button
+                            type="button"
+                            data-testid="refresh-hotel-rate-btn"
+                            disabled={refreshingDayIdx === idx}
+                            onClick={() => handleRefreshDayHotelRate(idx, day.HotelId!)}
+                            className="mt-3.5 px-2.5 py-1 rounded-lg bg-cyan-500/15 text-cyan-700 dark:text-cyan-300 text-[11px] font-bold hover:bg-cyan-500/25 cursor-pointer"
+                          >
+                            {refreshingDayIdx === idx ? 'Refreshing...' : 'Refresh Live Rate'}
+                          </button>
+                        )}
+                        {day.HotelNightlyRateEur ? (
+                          <span className="mt-3.5 text-[11px] font-mono text-emerald-600 font-bold">
+                            €{day.HotelNightlyRateEur}/DBL
+                          </span>
+                        ) : null}
                       </div>
 
                       <div>

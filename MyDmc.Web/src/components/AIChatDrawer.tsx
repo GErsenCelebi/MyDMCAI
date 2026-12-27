@@ -2,7 +2,9 @@
 
 import React, { useState, useRef, useEffect } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { getCurrentUser, getAuthHeaders } from '@/lib/auth';
+import { useAuth } from '@/context/AuthContext';
 import { 
   Sparkles, 
   X, 
@@ -387,9 +389,16 @@ function FormattedMessage({ text, isUser }: { text: string; isUser: boolean }) {
 }
 
 export default function AIChatDrawer() {
+  const pathname = usePathname();
+  const { user } = useAuth();
   const { tenant } = useTenantBootstrap();
-  const agentName = tenant.branding?.smartAgentName || deriveSmartAgentName(tenant.branding?.brandName || tenant.displayName);
-  const agentLogo = tenant.branding?.logoUrl || '/mydmc-logo.svg';
+  const isPlatformContext = Boolean(user?.isPlatformLogin) || Boolean(pathname?.startsWith('/platform'));
+  const agentName = isPlatformContext
+    ? 'DMSAgent.AI Smart Agent'
+    : (tenant.branding?.smartAgentName || deriveSmartAgentName(tenant.branding?.brandName || tenant.displayName));
+  const agentLogo = isPlatformContext
+    ? '/dmsagent-ai-icon-badge.png'
+    : (tenant.branding?.logoUrl || '/dmsagent-ai-icon-badge.png');
   const [mounted, setMounted] = useState(false);
   const [isOpen, setIsOpen] = useState(false);
   const [isExpanded, setIsExpanded] = useState(false);
@@ -1236,7 +1245,7 @@ export default function AIChatDrawer() {
               <img
                 src={agentLogo}
                 alt={agentName}
-                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                 className="w-full h-full object-contain rounded"
               />
             </div>
@@ -1279,7 +1288,7 @@ export default function AIChatDrawer() {
                     src={agentLogo}
                     alt={agentName}
                     data-testid="smart-agent-logo"
-                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                     className="w-full h-full object-contain rounded"
                   />
                 </div>
@@ -1326,7 +1335,7 @@ export default function AIChatDrawer() {
                     <img
                       src={agentLogo}
                       alt={agentName}
-                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                      onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                       className="w-5 h-5 object-contain rounded"
                     />
                   </div>
@@ -2147,7 +2156,7 @@ export default function AIChatDrawer() {
                   <img
                     src={agentLogo}
                     alt={agentName}
-                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                    onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                     className="w-5 h-5 object-contain animate-pulse rounded"
                   />
                 </div>

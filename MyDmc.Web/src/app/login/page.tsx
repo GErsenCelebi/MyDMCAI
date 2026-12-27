@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Lock, Mail, Key, ShieldCheck, ArrowRight, Building2, AlertTriangle, Loader2, Globe
+  Lock, Mail, Key, ShieldCheck, ArrowRight, Building2, AlertTriangle, Loader2, Globe, Eye, EyeOff
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTenantBootstrap } from '@/context/TenantBootstrapContext';
@@ -60,6 +60,7 @@ export default function LoginPage() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
   const [tenantMismatchNotice, setTenantMismatchNotice] = useState(false);
@@ -75,17 +76,26 @@ export default function LoginPage() {
     setRouteSlug(parsed.slug);
 
     if (isAuthenticated && user) {
-      const redirectParam = searchParams.get('redirect');
-      if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
-        router.replace(redirectParam);
-      } else if (parsed.mode === 'platform' && user.role?.toLowerCase() === 'superadmin') {
-        router.replace('/platform/tenants');
-      } else if (user.role === 'Guide') {
-        router.replace('/tours');
-      } else {
-        router.replace('/dashboard');
+      const shouldAutoRedirect =
+        parsed.mode === 'platform'
+          ? Boolean(user.isPlatformLogin && user.role?.toLowerCase() === 'superadmin')
+          : parsed.mode === 'tenant'
+            ? Boolean(!user.isPlatformLogin && parsed.slug && (user.tenantSlug || '').toLowerCase() === parsed.slug)
+            : true;
+
+      if (shouldAutoRedirect) {
+        const redirectParam = searchParams.get('redirect');
+        if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+          router.replace(redirectParam);
+        } else if (parsed.mode === 'platform' && user.role?.toLowerCase() === 'superadmin') {
+          router.replace('/platform/tenants');
+        } else if (user.role === 'Guide') {
+          router.replace('/tours');
+        } else {
+          router.replace('/dashboard');
+        }
+        return;
       }
-      return;
     }
 
     if (parsed.mode === 'platform') {
@@ -110,7 +120,9 @@ export default function LoginPage() {
           }
           const data: SlugBootstrapInfo = await res.json();
           setOrgInfo(data);
-          setSelectedTenantSlug(data.slug);
+          if (!isAuthenticated) {
+            setSelectedTenantSlug(data.slug);
+          }
           document.title = `Sign In — ${data.displayName}`;
           setMode('tenant');
         } catch {
@@ -158,14 +170,20 @@ export default function LoginPage() {
     setLoading(true);
 
     try {
+      const liveParsed = typeof window !== 'undefined'
+        ? extractLoginSlug(window.location.pathname)
+        : { mode: 'legacy' as const, slug: null };
       const isPlatform = mode === 'platform';
       const targetSlug = isPlatform
         ? undefined
         : mode === 'tenant'
-          ? (routeSlug || undefined)
+          ? (routeSlug || orgInfo?.slug || liveParsed.slug || undefined)
           : (selectedSlug || undefined);
 
-      const result = await login(email, password, targetSlug, isPlatform);
+      const cleanEmail = email.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+      const cleanPassword = password.replace(/[\u200B-\u200D\uFEFF]/g, '').trim();
+
+      const result = await login(cleanEmail, cleanPassword, targetSlug, isPlatform);
       if (result.success && result.user) {
         if (!isPlatform) {
           await refreshTenantBootstrap(result.user.tenantSlug || targetSlug);
@@ -224,7 +242,7 @@ export default function LoginPage() {
   if (mode === 'tenant' && orgInfo) {
     const primary = orgInfo.branding?.primaryColor || '#2563eb';
     const accent = orgInfo.branding?.accentColor || '#0ea5e9';
-    const logoUrl = orgInfo.branding?.logoUrl || '/mydmc-logo.svg';
+    const logoUrl = orgInfo.branding?.logoUrl || '/dmsagent-ai-icon-badge.png';
 
     return (
       <div
@@ -247,7 +265,7 @@ export default function LoginPage() {
                 src={logoUrl}
                 alt={orgInfo.displayName}
                 data-testid="login-tenant-logo"
-                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                 className="h-12 max-w-[200px] object-contain rounded"
               />
             </div>
@@ -309,15 +327,26 @@ export default function LoginPage() {
               <label className="text-xs font-medium text-slate-300 flex items-center">
                 <Key className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> Password
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                autoComplete="current-password"
-                className="w-full px-3.5 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  autoComplete="current-password"
+                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 transition-all"
+                />
+                <button
+                  type="button"
+                  data-testid="toggle-password-visibility"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(prev => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -357,8 +386,14 @@ export default function LoginPage() {
 
         <div className="relative z-10 w-full max-w-md bg-slate-900/90 border border-slate-800 rounded-2xl p-6 sm:p-8 shadow-2xl backdrop-blur-xl space-y-5">
           <div className="text-center space-y-2.5">
-            <div className="inline-flex items-center justify-center p-2 bg-blue-600/15 border border-blue-500/30 rounded-2xl">
-              <img src="/mydmc-logo.svg" alt="MyDMC.ai" className="w-10 h-10 object-contain" />
+            <div className="inline-flex items-center justify-center px-4 py-2.5 bg-slate-950/70 border border-cyan-500/25 rounded-2xl">
+              <img
+                src="/dmsagent-ai-horizontal-dark.png"
+                alt="DMSAgent.AI Platform"
+                data-testid="platform-login-logo"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
+                className="h-12 max-w-[260px] object-contain"
+              />
             </div>
             <div>
               <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-rose-500/10 border border-rose-500/30 text-rose-300 text-[10px] font-bold uppercase tracking-wider mb-1.5">
@@ -372,6 +407,18 @@ export default function LoginPage() {
               </p>
             </div>
           </div>
+
+          {tenantMismatchNotice && !error && (
+            <div data-testid="tenant-mismatch-banner" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-300 text-xs font-medium">
+              Your previous session belonged to a different workspace. Please sign in again.
+            </div>
+          )}
+
+          {sessionExpiredNotice && !error && (
+            <div data-testid="session-expired-banner" className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-300 text-xs font-medium">
+              Your session expired. Please sign in again to continue.
+            </div>
+          )}
 
           {error && (
             <div data-testid="login-error-banner" className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-medium">
@@ -399,15 +446,26 @@ export default function LoginPage() {
               <label className="text-xs font-medium text-slate-300 flex items-center">
                 <Key className="w-3.5 h-3.5 mr-1.5 text-slate-400" /> Password
               </label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                autoComplete="current-password"
-                className="w-full px-3.5 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="••••••••••••"
+                  autoComplete="current-password"
+                  className="w-full px-3.5 pr-10 py-2.5 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-blue-500/50"
+                />
+                <button
+                  type="button"
+                  data-testid="toggle-password-visibility"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  onClick={() => setShowPassword(prev => !prev)}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer"
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
             </div>
 
             <button
@@ -432,14 +490,19 @@ export default function LoginPage() {
           <div className="inline-flex items-center justify-center p-2 bg-blue-600/10 border border-blue-500/20 rounded-xl">
             {selectedTenant ? (
               <img
-                src={selectedTenant.logoUrl || '/mydmc-logo.svg'}
+                src={selectedTenant.logoUrl || '/dmsagent-ai-icon-badge.png'}
                 alt={selectedTenant.displayName}
                 data-testid="login-tenant-logo"
-                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/mydmc-logo.svg'; }}
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
                 className="h-9 max-w-[160px] object-contain rounded"
               />
             ) : (
-              <Lock className="w-6 h-6 text-blue-400" />
+              <img
+                src="/dmsagent-ai-horizontal-dark.png"
+                alt="DMSAgent.AI Platform"
+                onError={(e) => { (e.currentTarget as HTMLImageElement).src = '/dmsagent-ai-icon-badge.png'; }}
+                className="h-10 max-w-[220px] object-contain"
+              />
             )}
           </div>
           <h2 className="text-lg font-bold text-slate-100">Sign In to MyDMC.ai</h2>
@@ -502,14 +565,25 @@ export default function LoginPage() {
               placeholder="name@company.com"
               className="w-full px-3.5 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100"
             />
-            <input
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Password"
-              className="w-full px-3.5 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100"
-            />
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="Password"
+                className="w-full px-3.5 pr-10 py-2 bg-slate-950/80 border border-slate-800 rounded-xl text-sm text-slate-100"
+              />
+              <button
+                type="button"
+                data-testid="toggle-password-visibility"
+                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                onClick={() => setShowPassword(prev => !prev)}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200 p-1 cursor-pointer"
+              >
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
             <button
               type="submit"
               disabled={loading}

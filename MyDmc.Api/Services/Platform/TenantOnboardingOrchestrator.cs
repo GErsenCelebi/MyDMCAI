@@ -119,7 +119,7 @@ namespace MyDmc.Api.Services.Platform
                 brandName = req.DisplayName.Trim(),
                 smartAgentName,
                 subtitle = "Destination Management Workspace",
-                logoUrl = string.IsNullOrWhiteSpace(req.LogoUrl) ? "/mydmc-logo.svg" : req.LogoUrl.Trim(),
+                logoUrl = string.IsNullOrWhiteSpace(req.LogoUrl) ? TenantLogoService.DefaultFallbackLogoUrl : req.LogoUrl.Trim(),
                 primaryColor = string.IsNullOrWhiteSpace(req.PrimaryColor) ? "#2563eb" : req.PrimaryColor.Trim(),
                 accentColor = string.IsNullOrWhiteSpace(req.AccentColor) ? "#0ea5e9" : req.AccentColor.Trim(),
                 sidebarBg = string.IsNullOrWhiteSpace(req.SidebarBg) ? "#0f172a" : req.SidebarBg.Trim(),

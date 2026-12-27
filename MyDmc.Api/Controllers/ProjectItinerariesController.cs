@@ -34,6 +34,13 @@ namespace MyDmc.Api.Controllers
         public bool MandatoryRestStopInserted { get; set; } = false;
         public string? RestStopLocation { get; set; }
         public string Description { get; set; } = string.Empty;
+        // Sprint M11 (#69/#70 — Track A): Unified Hotel Picker supplier ID pass-through
+        public int? HotelId { get; set; }
+        public string? HotelName { get; set; }
+        public long? RateHawkHid { get; set; }
+        public string? DataForSeoHotelId { get; set; }
+        public string? HotelSource { get; set; }
+        public decimal? HotelNightlyRateEur { get; set; }
     }
 
     [Route("api/[controller]")]
@@ -365,10 +372,84 @@ namespace MyDmc.Api.Controllers
                     InfantCount = 0,
                     UnitPrice = baseFee,
                     TotalAmount = totalFee,
+                    IncludeGuideRoom = false,
+                    IncludeDriverRoom = false,
+                    DblEbCount = 0,
+                    DblEbRate = 0m,
                     IsRevenue = true,
                     SourceType = ExcursionSalesSyncService.SourceManualEntry
                 });
                 await _context.SaveChangesAsync();
+            }
+
+            // Sprint M11 (#69/#70 — Track A): Carry selected unified Hotels (RH/DFS/Contracted) into TourServices
+            if (!string.IsNullOrWhiteSpace(itinerary.DaysJson))
+            {
+                try
+                {
+                    var days = JsonSerializer.Deserialize<List<ItineraryDayScheduleItem>>(
+                        itinerary.DaysJson,
+                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true }) ?? new();
+                    var groupedHotels = days
+                        .Where(d => d.HotelId.HasValue || !string.IsNullOrWhiteSpace(d.HotelName))
+                        .GroupBy(d => new { d.HotelId, Name = (d.HotelName ?? string.Empty).Trim(), d.RateHawkHid, d.DataForSeoHotelId })
+                        .ToList();
+
+                    if (groupedHotels.Count > 0)
+                    {
+                        var hotelCatId = await _context.ServiceCategories.AsNoTracking()
+                            .Where(c => c.Name.ToLower() == "hotel")
+                            .Select(c => c.Id)
+                            .FirstOrDefaultAsync();
+                        if (hotelCatId == 0) hotelCatId = 1;
+
+                        int roomCount = Math.Max(1, (int)Math.Ceiling(pax / 2.0));
+                        foreach (var g in groupedHotels)
+                        {
+                            var stayNights = Math.Max(1, g.Count());
+                            var firstDay = g.OrderBy(d => d.DayNumber).First();
+                            var start = arrivalDate.AddDays(Math.Max(0, firstDay.DayNumber - 1));
+                            var end = start.AddDays(stayNights);
+                            var hEntity = g.Key.HotelId.HasValue
+                                ? await _context.Hotels.AsNoTracking().FirstOrDefaultAsync(h => h.Id == g.Key.HotelId.Value)
+                                : null;
+                            var nightRate = firstDay.HotelNightlyRateEur ?? hEntity?.LastBenchmarkDblRateEur ?? hEntity?.DoubleRoomRate ?? 0m;
+                            var rhHid = g.Key.RateHawkHid ?? hEntity?.RateHawkHid;
+                            var dfsId = !string.IsNullOrWhiteSpace(g.Key.DataForSeoHotelId) ? g.Key.DataForSeoHotelId : hEntity?.DataForSeoHotelId;
+
+                            _context.TourServices.Add(new TourService
+                            {
+                                TourId = tour.Id,
+                                ServiceCategoryId = hotelCatId,
+                                HotelId = hEntity?.Id ?? g.Key.HotelId,
+                                RateHawkHid = rhHid,
+                                DataForSeoHotelId = dfsId,
+                                Description = !string.IsNullOrWhiteSpace(g.Key.Name) ? $"{g.Key.Name} ({stayNights}N)" : (hEntity?.Name ?? "Itinerary Hotel"),
+                                RoomType = "Double",
+                                RoomCount = roomCount,
+                                TotalNights = stayNights,
+                                StartDate = start,
+                                EndDate = end,
+                                ServiceDate = start,
+                                ServiceEndDate = end,
+                                Quantity = roomCount * stayNights,
+                                UnitPrice = nightRate,
+                                TotalAmount = Math.Round(roomCount * stayNights * nightRate, 2),
+                                IncludeGuideRoom = false,
+                                IncludeDriverRoom = false,
+                                DblEbCount = 0,
+                                DblEbRate = 0m,
+                                IsRevenue = false,
+                                SourceType = "ManualItinerary"
+                            });
+                        }
+                        await _context.SaveChangesAsync();
+                    }
+                }
+                catch
+                {
+                    // Non-fatal if legacy DaysJson lacks hotel fields
+                }
             }
 
             if (_storageService != null)
