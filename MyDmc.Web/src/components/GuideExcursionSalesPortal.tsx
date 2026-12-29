@@ -177,6 +177,47 @@ export default function GuideExcursionSalesPortal({
   // Mobile Docked Financial Summary Drawer (Issues #86-#88)
   const [mobileSummaryExpanded, setMobileSummaryExpanded] = useState(false);
 
+  // Sprint M12B (#86): Operating Days Ribbon, Day-Slot Matcher & Clash Guard
+  const [operatingDays, setOperatingDays] = useState<any[]>([]);
+  const [schedules, setSchedules] = useState<any[]>([]);
+  const [isItineraryScoped, setIsItineraryScoped] = useState(false);
+  const [slotClashBanner, setSlotClashBanner] = useState<string | null>(null);
+  const [schedulingExcId, setSchedulingExcId] = useState<number | null>(null);
+
+  const handleScheduleExcursionSlot = async (exc: ExcursionItem, dayNumber: number) => {
+    setSlotClashBanner(null);
+    setSchedulingExcId(exc.id);
+    try {
+      const slotType = (exc as any).timeSlotType || 'DayTrip';
+      const res = await fetch(`${API}/tours/${tourId}/excursion-sales/schedule`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({
+          dayNumber,
+          timeSlotType: slotType,
+          excursionId: exc.id,
+          excursionName: exc.name
+        })
+      });
+      const body = await res.json().catch(() => ({}));
+      if (res.status === 409) {
+        setSlotClashBanner(body.error || `Day ${dayNumber} already has a ${slotType} scheduled.`);
+        return;
+      }
+      if (!res.ok) {
+        setSlotClashBanner(body.error || `Failed to schedule excursion (HTTP ${res.status}).`);
+        return;
+      }
+      setOperatingDays(Array.isArray(body.operatingDays) ? body.operatingDays : []);
+      setSchedules(Array.isArray(body.schedules) ? body.schedules : []);
+      setIsItineraryScoped(Array.isArray(body.schedules) && body.schedules.length > 0);
+      setToastMessage(`Scheduled '${exc.name}' on Day ${dayNumber} (${slotType}).`);
+      window.dispatchEvent(new CustomEvent('uno-erp-data-updated', { detail: { entity: 'excursion-sales', tourId } }));
+    } finally {
+      setSchedulingExcId(null);
+    }
+  };
+
   // Fetch data
   const fetchData = async () => {
     try {
@@ -188,6 +229,9 @@ export default function GuideExcursionSalesPortal({
       const data = await res.json();
       setTourData(data);
       setReconciliation(data.reconciliation || null);
+      setOperatingDays(Array.isArray(data.operatingDays) ? data.operatingDays : []);
+      setSchedules(Array.isArray(data.schedules) ? data.schedules : []);
+      setIsItineraryScoped(Boolean(data.isItineraryScoped));
 
       const excList: ExcursionItem[] = data.excursions || [];
       setAllExcursions(excList);
@@ -982,6 +1026,97 @@ export default function GuideExcursionSalesPortal({
         </div>
 
         {/* ──── 1B. SERVICES <-> EXCURSION SALES RECONCILIATION BANNER ──── */}
+        {/* Sprint M12B (#86): Top Tour Operating Days Ribbon & 1-DayTrip/1-Night Clash Guard */}
+        {operatingDays.length > 0 && (
+          <div className="px-4 py-3 bg-slate-50 dark:bg-slate-900/70 border-b border-slate-200 dark:border-slate-800 space-y-2.5 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Calendar className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <span className="font-bold text-slate-800 dark:text-slate-100">Tour Operating Days &amp; Slot Schedule</span>
+                {isItineraryScoped && (
+                  <span
+                    data-testid="itinerary-scoped-badge"
+                    className="px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 text-[10px] font-bold"
+                  >
+                    Itinerary-Scoped Matrix ({schedules.length} scheduled)
+                  </span>
+                )}
+              </div>
+              <span className="text-[11px] text-slate-500">Max 1 Day Trip + 1 Night Programme per day</span>
+            </div>
+
+            <div data-testid="operating-days-ribbon" className="flex gap-2 overflow-x-auto pb-1">
+              {operatingDays.map((day: any) => (
+                <div
+                  key={day.dayNumber}
+                  data-testid={`operating-day-chip-${day.dayNumber}`}
+                  className="shrink-0 min-w-[160px] rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 p-2 space-y-1"
+                >
+                  <div className="font-bold text-[11px] text-slate-800 dark:text-white flex items-center justify-between gap-1">
+                    <span>{day.displayLabel}</span>
+                  </div>
+                  {day.overnightCity && (
+                    <div className="text-[10px] text-slate-400 truncate">{day.overnightCity}</div>
+                  )}
+                  <div className="space-y-0.5 text-[10px]">
+                    <div className={`px-1.5 py-0.5 rounded truncate ${day.dayTripOccupied ? 'bg-amber-500/15 text-amber-700 dark:text-amber-300 font-semibold' : 'bg-slate-100 dark:bg-slate-900 text-slate-400'}`}>
+                      ☀️ {day.dayTripOccupied ? day.dayTripName : 'Day Trip open'}
+                    </div>
+                    <div className={`px-1.5 py-0.5 rounded truncate ${day.nightProgrammeOccupied ? 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-semibold' : 'bg-slate-100 dark:bg-slate-900 text-slate-400'}`}>
+                      🌙 {day.nightProgrammeOccupied ? day.nightProgrammeName : 'Night open'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Compact Day-Slot Matcher per Active Excursion */}
+            {allExcursions.length > 0 && (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {allExcursions.slice(0, 8).map((exc: any) => {
+                  const assigned = schedules.find((s: any) => s.excursionId === exc.id);
+                  const isNight = exc.timeSlotType === 'NightProgramme';
+                  return (
+                    <div key={exc.id} className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800">
+                      <span className="text-[10px] font-semibold max-w-[130px] truncate">{isNight ? '🌙' : '☀️'} {exc.name}</span>
+                      <select
+                        data-testid={`excursion-day-slot-select-${exc.id}`}
+                        disabled={schedulingExcId === exc.id}
+                        value={assigned?.dayNumber ?? ''}
+                        onChange={(e) => {
+                          const dn = Number(e.target.value);
+                          if (dn > 0) void handleScheduleExcursionSlot(exc, dn);
+                        }}
+                        className="text-[10px] px-1.5 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-transparent cursor-pointer"
+                      >
+                        <option value="">Assign day…</option>
+                        {operatingDays.map((d: any) => {
+                          const taken = isNight ? d.nightProgrammeOccupied && d.nightProgrammeName !== exc.name : d.dayTripOccupied && d.dayTripName !== exc.name;
+                          return (
+                            <option key={d.dayNumber} value={d.dayNumber}>
+                              Day {d.dayNumber} ({d.dateIso.slice(5)}){taken ? ' [Occupied]' : ''}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {slotClashBanner && (
+              <div
+                data-testid="excursion-slot-clash-banner"
+                className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/40 text-rose-700 dark:text-rose-300 text-xs font-semibold flex items-center justify-between gap-2"
+              >
+                <span>{slotClashBanner}</span>
+                <button type="button" onClick={() => setSlotClashBanner(null)} className="p-0.5 cursor-pointer"><X className="w-3.5 h-3.5" /></button>
+              </div>
+            )}
+          </div>
+        )}
+
         {reconciliation && reconciliation.mode === 'ManualServicesOnly' && (
           <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/40 border-b border-amber-200 dark:border-amber-800/70 flex flex-wrap items-center justify-between gap-3 text-xs">
             <div className="flex items-start gap-2.5 text-amber-900 dark:text-amber-200">

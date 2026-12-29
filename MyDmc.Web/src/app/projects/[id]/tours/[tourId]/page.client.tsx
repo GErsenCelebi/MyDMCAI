@@ -7,6 +7,7 @@ import TourCheckpointWidget from '@/components/TourCheckpointWidget';
 import EntityAuditHistorySection from '@/components/EntityAuditHistorySection';
 import GuideExcursionSalesPortal from '@/components/GuideExcursionSalesPortal';
 import TourFinancialLedgerPanel, { ReconciliationStatusBadge, normalizeReconciliationStatus } from '@/components/finance/TourFinancialLedgerPanel';
+import FinancialClosureFooter from '@/components/finance/FinancialClosureFooter';
 import TourPlanExportModal from './TourPlanExportModal';
 import RouteGuideUploadModal from '@/components/route-plans/RouteGuideUploadModal';
 import TourItineraryDailyPlanModal from '@/components/route-plans/TourItineraryDailyPlanModal';
@@ -379,6 +380,12 @@ export default function TourDetailPage() {
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [fileDescription, setFileDescription] = useState('');
   const [previewAttachment, setPreviewAttachment] = useState<TourAttachmentItem | null>(null);
+  // Sprint M12 (#82/#89): Financial Closure Footer & AI Invoice Attachment Resolution state
+  const [closureRefreshKey, setClosureRefreshKey] = useState(0);
+  const [closureFooterForceExpanded, setClosureFooterForceExpanded] = useState(false);
+  const [aiAttachmentResolution, setAiAttachmentResolution] = useState<any | null>(null);
+  const [attachmentKeepUnpaid, setAttachmentKeepUnpaid] = useState(false);
+  const [attachmentLearnAlias, setAttachmentLearnAlias] = useState(true);
 
   // Add service modal
   const [isServiceModalOpen, setIsServiceModalOpen] = useState(false);
@@ -718,22 +725,59 @@ export default function TourDetailPage() {
       const formData = new FormData();
       formData.append('file', selectedFile);
       if (fileDescription) formData.append('description', fileDescription);
+      formData.append('autoProcessInvoice', 'true');
+      formData.append('markAsPaid', attachmentKeepUnpaid ? 'false' : 'true');
+      formData.append('learnAlias', attachmentLearnAlias ? 'true' : 'false');
 
       const res = await fetch(`${API}/tours/${tourId}/attachments`, {
         method: 'POST',
+        headers: getAuthHeaders(),
         body: formData,
       });
 
       if (res.ok) {
+        const uploaded = await res.json().catch(() => null);
+        if (uploaded?.aiResolution) {
+          setAiAttachmentResolution(uploaded.aiResolution);
+        }
         setSelectedFile(null);
         setFileDescription('');
+        setAttachmentKeepUnpaid(false);
         setIsAttachModalOpen(false);
         await fetchAttachments();
+        await fetchAll();
+        setClosureRefreshKey(k => k + 1);
       }
     } catch (err) {
       console.error(err);
     } finally {
       setUploadingFile(false);
+    }
+  };
+
+  const handleUndoAiResolution = async (attachmentId: number) => {
+    const res = await fetch(`${API}/tours/${tourId}/attachments/${attachmentId}/undo-ai-resolution`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    });
+    if (res.ok) {
+      setAiAttachmentResolution(null);
+      await fetchAll();
+      setClosureRefreshKey(k => k + 1);
+    }
+  };
+
+  const handleRecategorizeAiService = async (attachmentId: number, tourServiceId: number, newServiceCategoryId: number) => {
+    const res = await fetch(`${API}/tours/${tourId}/attachments/${attachmentId}/recategorize`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+      body: JSON.stringify({ tourServiceId, newServiceCategoryId }),
+    });
+    if (res.ok) {
+      const cat = serviceCategories.find((c: any) => c.id === newServiceCategoryId);
+      setAiAttachmentResolution((prev: any) => prev ? { ...prev, serviceCategoryId: newServiceCategoryId, serviceCategoryName: cat?.name || prev.serviceCategoryName } : prev);
+      await fetchAll();
+      setClosureRefreshKey(k => k + 1);
     }
   };
 
@@ -1002,6 +1046,10 @@ export default function TourDetailPage() {
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => null);
+        if (errJson?.code === 'UNSETTLED_FINANCIAL_ITEMS') {
+          setClosureFooterForceExpanded(true);
+          setClosureRefreshKey(k => k + 1);
+        }
         alert(errJson?.message || 'Failed to update tour');
         setSaving(false);
         return;
@@ -8167,6 +8215,63 @@ export default function TourDetailPage() {
                     <button onClick={() => setDriveSyncMsg(null)} className="text-emerald-600 hover:text-emerald-800 font-bold ml-2">×</button>
                   </div>
                 )}
+
+                {/* Sprint M12 (#89): AI Invoice Attachment Resolution Card */}
+                {aiAttachmentResolution && (
+                  <div
+                    data-testid="ai-invoice-resolution-card"
+                    className={`mb-4 p-4 rounded-xl border text-xs space-y-2.5 ${
+                      aiAttachmentResolution.resolutionAction === 'MATCHED_EXISTING'
+                        ? 'bg-emerald-50 dark:bg-emerald-950/40 border-emerald-300 dark:border-emerald-700 text-emerald-900 dark:text-emerald-100'
+                        : 'bg-cyan-50 dark:bg-cyan-950/40 border-cyan-300 dark:border-cyan-700 text-cyan-900 dark:text-cyan-100'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="font-extrabold flex items-center gap-2">
+                        <Sparkles className="w-4 h-4" />
+                        <span>{aiAttachmentResolution.summary}</span>
+                        {aiAttachmentResolution.isPaid && (
+                          <span className="px-2 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black">PAID</span>
+                        )}
+                        {aiAttachmentResolution.aliasLearned && (
+                          <span className="px-2 py-0.5 rounded bg-indigo-600 text-white text-[10px] font-bold">Alias Learned</span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          data-testid="ai-resolution-undo-btn"
+                          onClick={() => handleUndoAiResolution(aiAttachmentResolution.attachmentId)}
+                          className="px-2.5 py-1 rounded-lg bg-white/80 dark:bg-slate-800 text-rose-600 border border-rose-200 dark:border-rose-800 font-bold cursor-pointer"
+                        >
+                          Undo
+                        </button>
+                        <button type="button" onClick={() => setAiAttachmentResolution(null)} className="opacity-60 hover:opacity-100 cursor-pointer"><X className="w-4 h-4" /></button>
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-4 text-[11px]">
+                      <span>Invoice: <strong className="font-mono">{aiAttachmentResolution.invoiceNo}</strong></span>
+                      <span>Amount: <strong className="font-mono">{aiAttachmentResolution.currency} {Number(aiAttachmentResolution.extractedAmount || 0).toFixed(2)}</strong></span>
+                      {Math.abs(Number(aiAttachmentResolution.varianceAmount || 0)) > 0.01 && (
+                        <span className="px-2 py-0.5 rounded bg-amber-500/20 text-amber-800 dark:text-amber-300 font-bold">
+                          Variance: {aiAttachmentResolution.varianceAmount > 0 ? '+' : ''}€{Number(aiAttachmentResolution.varianceAmount).toFixed(2)}
+                        </span>
+                      )}
+                      <label className="inline-flex items-center gap-1.5">
+                        <span>Category:</span>
+                        <select
+                          value={aiAttachmentResolution.serviceCategoryId}
+                          onChange={e => handleRecategorizeAiService(aiAttachmentResolution.attachmentId, aiAttachmentResolution.tourServiceId, Number(e.target.value))}
+                          className="px-2 py-0.5 rounded border border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900"
+                        >
+                          {serviceCategories.map((c: any) => (
+                            <option key={c.id} value={c.id}>{c.name}</option>
+                          ))}
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                )}
                 {attachments.length === 0 ? (
                   <div className="bg-slate-50 dark:bg-slate-800/40 rounded-xl border border-dashed border-slate-300 dark:border-slate-700 p-6 text-center">
                     <Paperclip className="w-8 h-8 text-slate-300 mx-auto mb-2" />
@@ -8528,6 +8633,30 @@ export default function TourDetailPage() {
                 />
               </div>
 
+              {/* Sprint M12 (#82/#89): Smart Invoice AI Options */}
+              <div className="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700 space-y-2 text-xs">
+                <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    data-testid="invoice-learn-alias-checkbox"
+                    checked={attachmentLearnAlias}
+                    onChange={e => setAttachmentLearnAlias(e.target.checked)}
+                    className="w-4 h-4 rounded text-indigo-600"
+                  />
+                  <span>Remember this supplier ↔ expense match for future tours</span>
+                </label>
+                <label className="flex items-center gap-2 cursor-pointer font-medium text-slate-700 dark:text-slate-200">
+                  <input
+                    type="checkbox"
+                    data-testid="attachment-keep-unpaid-toggle"
+                    checked={attachmentKeepUnpaid}
+                    onChange={e => setAttachmentKeepUnpaid(e.target.checked)}
+                    className="w-4 h-4 rounded text-amber-600"
+                  />
+                  <span>Keep as Unpaid AP (Due Later) instead of marking Paid</span>
+                </label>
+              </div>
+
               <div className="flex justify-end gap-3 pt-3 border-t border-slate-100">
                 <button 
                   type="button" 
@@ -8555,6 +8684,20 @@ export default function TourDetailPage() {
         onClose={() => setHardBookingService(null)}
         onUpdated={() => fetchAll()}
       />
+
+      {/* Sprint M12 (#82): Sticky Expandable Financial Closure Audit Footer */}
+      {tourId && (
+        <FinancialClosureFooter
+          tourId={tourId}
+          refreshKey={closureRefreshKey}
+          forceExpanded={closureFooterForceExpanded}
+          onForceExpandedHandled={() => setClosureFooterForceExpanded(false)}
+          onChanged={() => {
+            void fetchAll();
+            setClosureRefreshKey(k => k + 1);
+          }}
+        />
+      )}
     </div>
   );
 }

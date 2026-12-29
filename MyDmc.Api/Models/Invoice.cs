@@ -69,6 +69,16 @@ namespace MyDmc.Api.Models
 
         public int? CounterpartyId { get; set; }
 
+        // Sprint M12 (#80/#88): Default-Done on upload & uploader attribution
+        public bool IsFinanciallyDone { get; set; } = true;
+        public int? UploadedByUserId { get; set; }
+        [MaxLength(150)]
+        public string? UploadedByName { get; set; }
+        [MaxLength(80)]
+        public string? UploadedByRole { get; set; }
+        public DateTime? UploadedAtUtc { get; set; }
+        public int? SourceAttachmentId { get; set; }
+
         public ICollection<InvoiceLine> Lines { get; set; } = new List<InvoiceLine>();
 
         [System.Text.Json.Serialization.JsonIgnore]

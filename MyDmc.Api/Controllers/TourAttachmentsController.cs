@@ -5,6 +5,8 @@ using Microsoft.Net.Http.Headers;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
+using MyDmc.Api.Services.Finance;
+using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Controllers
 {
@@ -58,6 +60,8 @@ namespace MyDmc.Api.Controllers
         }
 
         private readonly MyDmc.Api.Services.Storage.ITenantStorageAdapter? _tenantStorage;
+        private readonly IInvoiceAttachmentAiProcessor? _aiProcessor;
+        private readonly ITenantContext? _tenantContext;
 
         public TourAttachmentsController(
             MyDmcDbContext context,
@@ -65,7 +69,9 @@ namespace MyDmc.Api.Controllers
             IStorageService storageService,
             IGoogleDriveStorageService driveStorage,
             ILogger<TourAttachmentsController> logger,
-            MyDmc.Api.Services.Storage.ITenantStorageAdapter? tenantStorage = null)
+            MyDmc.Api.Services.Storage.ITenantStorageAdapter? tenantStorage = null,
+            IInvoiceAttachmentAiProcessor? aiProcessor = null,
+            ITenantContext? tenantContext = null)
         {
             _context = context;
             _env = env;
@@ -73,6 +79,19 @@ namespace MyDmc.Api.Controllers
             _driveStorage = driveStorage;
             _logger = logger;
             _tenantStorage = tenantStorage;
+            _aiProcessor = aiProcessor;
+            _tenantContext = tenantContext;
+        }
+
+        private FinanceActorInfo ResolveActor()
+        {
+            int? uid = null;
+            if (int.TryParse(Request?.Headers["X-User-Id"].FirstOrDefault(), out var p)) uid = p;
+            var rawName = Request?.Headers["X-User-Name"].FirstOrDefault();
+            var name = !string.IsNullOrWhiteSpace(rawName) ? Uri.UnescapeDataString(rawName) : (User?.Identity?.Name ?? "User");
+            var email = Request?.Headers["X-User-Email"].FirstOrDefault() ?? string.Empty;
+            var role = Request?.Headers["X-User-Role"].FirstOrDefault() ?? "User";
+            return new FinanceActorInfo(uid, name, email, role);
         }
 
         // GET: api/tours/5/attachments
@@ -87,7 +106,16 @@ namespace MyDmc.Api.Controllers
 
         // POST: api/tours/5/attachments
         [HttpPost]
-        public async Task<ActionResult<TourAttachment>> UploadAttachment(int tourId, [FromForm] IFormFile file, [FromForm] string? description)
+        public async Task<IActionResult> UploadAttachment(
+            int tourId,
+            [FromForm] IFormFile file,
+            [FromForm] string? description,
+            [FromForm] bool autoProcessInvoice = true,
+            [FromForm] bool markAsPaid = true,
+            [FromForm] bool learnAlias = true,
+            [FromForm] int? targetTourServiceId = null,
+            [FromForm] decimal? overrideAmount = null,
+            [FromForm] string? overrideSupplierName = null)
         {
             if (file == null || file.Length == 0)
             {
@@ -174,8 +202,74 @@ namespace MyDmc.Api.Controllers
             _context.TourAttachments.Add(attachment);
             await _context.SaveChangesAsync();
 
+            // Sprint M12 (#88): AI Invoice Attachment Reviewer (auto-categorize, match or auto-add TourService, mark Paid/Done)
+            AiInvoiceResolutionDto? aiResolution = null;
+            if (autoProcessInvoice && _aiProcessor != null)
+            {
+                try
+                {
+                    var tid = _tenantContext?.TenantId > 0 ? _tenantContext.TenantId : 1;
+                    aiResolution = await _aiProcessor.ProcessAttachmentAsync(
+                        tid,
+                        tourId,
+                        attachment,
+                        targetPath,
+                        new ProcessInvoiceAttachmentOptions(
+                            MarkAsPaid: markAsPaid,
+                            LearnAlias: learnAlias,
+                            TargetTourServiceId: targetTourServiceId,
+                            OverrideAmount: overrideAmount,
+                            OverrideSupplierName: overrideSupplierName),
+                        ResolveActor());
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogWarning(ex, "Non-fatal AI invoice attachment review skipped for attachment {Id}", attachment.Id);
+                }
+            }
+
+            if (aiResolution != null)
+            {
+                return Ok(new
+                {
+                    attachment.Id,
+                    attachment.TourId,
+                    attachment.FileName,
+                    attachment.FilePath,
+                    attachment.FileType,
+                    attachment.FileSize,
+                    attachment.Description,
+                    attachment.UploadedAt,
+                    aiResolution
+                });
+            }
+
             return Ok(attachment);
         }
+
+        // POST: api/tours/{tourId}/attachments/{attachmentId}/undo-ai-resolution
+        [HttpPost("{attachmentId:int}/undo-ai-resolution")]
+        public async Task<IActionResult> UndoAiResolution(int tourId, int attachmentId, CancellationToken ct)
+        {
+            if (_aiProcessor == null) return BadRequest(new { error = "AI invoice processor unavailable." });
+            var tid = _tenantContext?.TenantId > 0 ? _tenantContext.TenantId : 1;
+            var res = await _aiProcessor.UndoResolutionAsync(tid, tourId, attachmentId, ResolveActor(), ct);
+            if (!res.Success) return NotFound(new { error = res.Error });
+            return Ok(new { undone = true, attachmentId });
+        }
+
+        // PATCH: api/tours/{tourId}/attachments/{attachmentId}/recategorize
+        [HttpPatch("{attachmentId:int}/recategorize")]
+        public async Task<IActionResult> RecategorizeResolvedService(int tourId, int attachmentId, [FromBody] RecategorizeServiceRequest req, CancellationToken ct)
+        {
+            if (_aiProcessor == null) return BadRequest(new { error = "AI invoice processor unavailable." });
+            var tid = _tenantContext?.TenantId > 0 ? _tenantContext.TenantId : 1;
+            var res = await _aiProcessor.RecategorizeServiceAsync(tid, req.TourServiceId, req.NewServiceCategoryId, ct);
+            if (!res.Success) return NotFound(new { error = res.Error });
+            return Ok(new { updated = true, req.TourServiceId, req.NewServiceCategoryId });
+        }
+
+        public sealed record RecategorizeServiceRequest(int TourServiceId, int NewServiceCategoryId);
 
         // Helper to resolve full path from either UNO_storage, wwwroot, or Google Drive on-demand
         private async Task<(TourAttachment attachment, string fullPath)?> ResolveAttachmentPath(int tourId, int id)

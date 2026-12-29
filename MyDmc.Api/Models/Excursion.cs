@@ -1,5 +1,6 @@
 using MyDmc.Common.Security;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 
 namespace MyDmc.Api.Models
 {
@@ -17,6 +18,10 @@ namespace MyDmc.Api.Models
 
         public int? VendorId { get; set; }
         public Vendor? Vendor { get; set; }
+
+        // Sprint M12B (#85): Canonical daily slot classification
+        [MaxLength(24)]
+        public string TimeSlotType { get; set; } = "DayTrip"; // DayTrip | NightProgramme
 
         [System.Text.Json.Serialization.JsonIgnore]
         public ICollection<ExcursionVendor>? ExcursionVendors { get; set; }

@@ -57,6 +57,9 @@ builder.Services.AddScoped<MyDmc.Api.Services.Ai.IPlatformAiSkillDispatcher, MyD
 builder.Services.AddScoped<MyDmc.Api.Services.Ai.ITenantHotelSourcingResolver, MyDmc.Api.Services.Ai.TenantHotelSourcingResolver>();
 builder.Services.AddScoped<MyDmc.Api.Services.Integrations.IMetadataHotelCatalogSyncService, MyDmc.Api.Services.Integrations.MetadataHotelCatalogSyncService>();
 builder.Services.AddScoped<MyDmc.Api.Services.Ai.IAiBridgeService, MyDmc.Api.Services.Ai.AiBridgeService>();
+builder.Services.AddScoped<MyDmc.Api.Services.Finance.IInvoiceExpenseMatcherService, MyDmc.Api.Services.Finance.InvoiceExpenseMatcherService>();
+builder.Services.AddScoped<MyDmc.Api.Services.Finance.IInvoiceAttachmentAiProcessor, MyDmc.Api.Services.Finance.InvoiceAttachmentAiProcessor>();
+builder.Services.AddScoped<MyDmc.Api.Services.Tours.ITourItineraryExcursionSyncService, MyDmc.Api.Services.Tours.TourItineraryExcursionSyncService>();
 
 builder.Services.AddDbContext<MyDmcDbContext>((sp, options) =>
     options.UseSqlServer(

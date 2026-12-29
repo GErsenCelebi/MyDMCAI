@@ -36,6 +36,8 @@ namespace MyDmc.Api.Controllers
         [HttpPost]
         public async Task<ActionResult<Excursion>> PostExcursion(Excursion excursion)
         {
+            if (string.IsNullOrWhiteSpace(excursion.TimeSlotType))
+                excursion.TimeSlotType = InferSlot(excursion.Name, excursion.Type);
             _context.Excursions.Add(excursion);
             await _context.SaveChangesAsync();
             return CreatedAtAction(nameof(GetExcursion), new { id = excursion.Id }, excursion);
@@ -45,6 +47,8 @@ namespace MyDmc.Api.Controllers
         public async Task<IActionResult> PutExcursion(int id, Excursion excursion)
         {
             if (id != excursion.Id) return BadRequest();
+            if (string.IsNullOrWhiteSpace(excursion.TimeSlotType))
+                excursion.TimeSlotType = InferSlot(excursion.Name, excursion.Type);
             _context.Entry(excursion).State = EntityState.Modified;
             try
             {
@@ -56,6 +60,16 @@ namespace MyDmc.Api.Controllers
                 else throw;
             }
             return NoContent();
+        }
+
+        private static string InferSlot(string? name, string? type)
+        {
+            var text = $"{name} {type}".ToLowerInvariant();
+            if (text.Contains("night") || text.Contains("dinner") || text.Contains("evening") ||
+                text.Contains("folklore") || text.Contains("gece") || text.Contains("gala") ||
+                text.Contains("show") || text.Contains("cabaret"))
+                return "NightProgramme";
+            return "DayTrip";
         }
 
         [HttpDelete("{id}")]

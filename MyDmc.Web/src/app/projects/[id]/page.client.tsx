@@ -441,10 +441,10 @@ export default function ProjectDetailPage() {
     e.preventDefault();
     setSaving(true);
     try {
-      const { client, tours: _tours, ...cleanData } = editData;
+      const { client, tours: _tours, projectStatus: _projectStatus, itineraries: _itineraries, ...cleanData } = editData;
       const res = await fetch(`${API}/projects/${projectId}`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(cleanData),
       });
       if (res.ok) { setIsEditing(false); fetchAll(); }

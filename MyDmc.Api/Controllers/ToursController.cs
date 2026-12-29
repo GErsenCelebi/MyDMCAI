@@ -8,6 +8,8 @@ using MyDmc.Api.Models;
 using MyDmc.Api.Services;
 using MyDmc.Api.Services.DomainEvents;
 using MyDmc.Api.Services.Finance;
+using MyDmc.Api.Services.Platform;
+using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Controllers
 {
@@ -20,19 +22,25 @@ namespace MyDmc.Api.Controllers
         private readonly IFeatureFlagService? _featureFlags;
         private readonly IMediator? _mediator;
         private readonly ITourFinancialLedgerService? _ledgerService;
+        private readonly ITenantContext? _tenantContext;
+        private readonly ITenantCapabilityService? _capabilities;
 
         public ToursController(
             MyDmcDbContext context,
             IStorageService storageService,
             IFeatureFlagService? featureFlags = null,
             IMediator? mediator = null,
-            ITourFinancialLedgerService? ledgerService = null)
+            ITourFinancialLedgerService? ledgerService = null,
+            ITenantContext? tenantContext = null,
+            ITenantCapabilityService? capabilities = null)
         {
             _context = context;
             _storageService = storageService;
             _featureFlags = featureFlags;
             _mediator = mediator;
             _ledgerService = ledgerService;
+            _tenantContext = tenantContext;
+            _capabilities = capabilities;
         }
 
         private string? GetCorrelationId() => Request?.Headers["X-Correlation-Id"].FirstOrDefault();
@@ -496,6 +504,47 @@ namespace MyDmc.Api.Controllers
                             message = $"Cannot move tour to '{statusName}'. Missing main services: {string.Join(", ", missingServices)}. Please assign Guide, Hotel booking, Transportation, and Flight # first.",
                             missingServices
                         });
+                    }
+
+                    // Sprint M12 (#80): Optional Strict Financial Close Gate (default OFF = zero regression)
+                    bool isCompletedTarget = tour.TourStatusId == 5 || statusName.Contains("Completed", StringComparison.OrdinalIgnoreCase);
+                    if (isCompletedTarget)
+                    {
+                        bool strictGate = IsFlagEnabled(FeatureFlagKeys.CashFlow_StrictFinancialCloseGate);
+                        if (!strictGate && _capabilities != null)
+                        {
+                            var tid = _tenantContext?.TenantId > 0 ? _tenantContext.TenantId : 1;
+                            try { strictGate = await _capabilities.IsEnabledAsync(tid, TourFinancialClosureController.CapabilityKey); }
+                            catch { }
+                        }
+                        if (strictGate)
+                        {
+                            var openItems = tourServices
+                                .Where(s => !string.Equals(s.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                                            !string.Equals(s.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase))
+                                .Select(s => new
+                                {
+                                    s.Id,
+                                    s.Description,
+                                    category = s.ServiceCategory?.Name ?? "General",
+                                    isRevenue = s.IsRevenue == true,
+                                    s.TotalAmount,
+                                    s.FinancialCloseStatus
+                                })
+                                .ToList();
+                            if (openItems.Count > 0)
+                            {
+                                return BadRequest(new
+                                {
+                                    code = "UNSETTLED_FINANCIAL_ITEMS",
+                                    message = $"Cannot move tour to '{statusName}': {openItems.Count} financial item(s) remain Open (€{openItems.Sum(x => x.TotalAmount):F2}). Expand the Financial Closure Audit Footer to mark them Done or Waived.",
+                                    error = $"Cannot move tour to '{statusName}': {openItems.Count} financial item(s) remain Open.",
+                                    openCount = openItems.Count,
+                                    openAmountEur = Math.Round(openItems.Sum(x => x.TotalAmount), 2),
+                                    openItems
+                                });
+                            }
+                        }
                     }
                 }
                 existingTour.TourStatusId = tour.TourStatusId;

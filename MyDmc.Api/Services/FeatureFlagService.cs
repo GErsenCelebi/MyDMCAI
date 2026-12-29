@@ -56,6 +56,7 @@ namespace MyDmc.Api.Services
         public const string CashFlow_AiCopilotE2E = "CashFlow_AiCopilotE2E";
         public const string RateHawk_SoftBookingItinerary = "RateHawk_SoftBookingItinerary";
         public const string WebsiteLive = "WebsiteLive";
+        public const string CashFlow_StrictFinancialCloseGate = "CashFlow_StrictFinancialCloseGate";
 
         public static readonly IReadOnlyList<FeatureFlagDefinition> Release29112026Definitions =
             new List<FeatureFlagDefinition>
@@ -275,6 +276,14 @@ namespace MyDmc.Api.Services
                     "Public Website Landing Page (WebsiteLive)",
                     "Per-tenant switch controlling whether root '/' renders the white-label public homepage (ON) or redirects straight to /{slug}/login (OFF by default).",
                     76,
+                    "Fullstack",
+                    CategoryModernization,
+                    false),
+                new(
+                    CashFlow_StrictFinancialCloseGate,
+                    "Strict Financial Close Gate",
+                    "Enforces ALL_FINANCIAL_ITEMS_SETTLED guard before completing a tour (OFF by default across all tenants).",
+                    80,
                     "Fullstack",
                     CategoryModernization,
                     false)
