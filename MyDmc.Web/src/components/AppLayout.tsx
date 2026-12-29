@@ -9,7 +9,7 @@ import SuperAdminImpersonationBanner from '@/components/SuperAdminImpersonationB
 import { useTheme } from '@/context/ThemeContext';
 import { useAuth } from '@/context/AuthContext';
 import { useTenantBootstrap } from '@/context/TenantBootstrapContext';
-import { extractLoginSlug, getLoginRedirectUrl, getSelectedTenantSlug, isLoginPath } from '@/lib/auth';
+import { extractLoginSlug, getLoginRedirectUrl, getSelectedTenantSlug, isLoginPath, isPublicLandingPath } from '@/lib/auth';
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -29,7 +29,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   }, []);
 
   const isLoginPage = isLoginPath(pathname);
-  const isPublicHomePage = pathname === '/';
+  const isPublicHomePage =
+    isPublicLandingPath(pathname) ||
+    (pathname === '/' && typeof window !== 'undefined' && isPublicLandingPath(window.location.pathname));
   const isGuideMobilePage = pathname?.startsWith('/guide');
 
   // Enforce Authentication & RBAC boundaries across all application routes
@@ -121,7 +123,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
 
   // 3. Login page view
   if (isLoginPage) {
-    return <div className="w-full min-h-[100dvh] lg:h-screen overflow-y-auto lg:overflow-hidden bg-slate-950">{children}</div>;
+    return <div className="w-full min-h-[100dvh] overflow-y-auto bg-slate-950">{children}</div>;
   }
 
   // 4. Authenticated Guide mobile view

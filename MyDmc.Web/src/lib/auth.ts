@@ -100,6 +100,21 @@ export function isLoginPath(pathname?: string | null): boolean {
   return /^\/[a-zA-Z0-9\-_]+\/login$/.test(clean);
 }
 
+export function isPublicLandingPath(pathname?: string | null): boolean {
+  if (!pathname) return false;
+  const clean = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  if (clean === '/') return true;
+  return /^\/[a-zA-Z0-9\-_]+\/(welcome|landing)$/i.test(clean);
+}
+
+export function extractLandingSlug(pathname?: string | null): string | null {
+  if (!pathname) return null;
+  const clean = pathname.split('?')[0].replace(/\/+$/, '') || '/';
+  const match = clean.match(/^\/([a-zA-Z0-9\-_]+)\/(welcome|landing)$/i);
+  if (match && match[1]) return match[1].toLowerCase();
+  return null;
+}
+
 export function extractLoginSlug(pathname?: string | null): { mode: 'platform' | 'tenant' | 'legacy'; slug: string | null } {
   if (!pathname) return { mode: 'legacy', slug: null };
   const clean = pathname.split('?')[0].replace(/\/+$/, '') || '/';

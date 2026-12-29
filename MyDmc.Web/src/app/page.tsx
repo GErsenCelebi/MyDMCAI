@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { getApiUrl } from '@/lib/apiConfig';
-import { getSelectedTenantSlug, getLoginRedirectUrl } from '@/lib/auth';
+import { extractLandingSlug, getSelectedTenantSlug, getLoginRedirectUrl, setSelectedTenantSlug } from '@/lib/auth';
 import PublicWebsiteHomepage, { PublicLandingConfig } from '@/components/website/PublicWebsiteHomepage';
 
 export default function Home() {
@@ -15,7 +15,17 @@ export default function Home() {
 
   useEffect(() => {
     let active = true;
-    const slug = getSelectedTenantSlug();
+    let slug: string | null = null;
+    if (typeof window !== 'undefined') {
+      const qsSlug = new URLSearchParams(window.location.search).get('slug')?.trim().toLowerCase() || null;
+      const pathSlug = extractLandingSlug(window.location.pathname);
+      slug = qsSlug || pathSlug || getSelectedTenantSlug();
+      if ((qsSlug || pathSlug) && !isAuthenticated) {
+        setSelectedTenantSlug(slug);
+      }
+    } else {
+      slug = getSelectedTenantSlug();
+    }
     const qs = slug ? `?slug=${encodeURIComponent(slug)}` : '';
     fetch(`${getApiUrl()}/public/landing-config${qs}`, { cache: 'no-store' })
       .then((res) => (res.ok ? res.json() : null))
@@ -30,7 +40,7 @@ export default function Home() {
         if (active) setCheckedLanding(true);
       });
     return () => { active = false; };
-  }, []);
+  }, [isAuthenticated]);
 
   useEffect(() => {
     if (isLoading || !checkedLanding) return;

@@ -1,8 +1,12 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -27,24 +31,28 @@ namespace MyDmc.Api.Controllers
     public class PublicLandingController : ControllerBase
     {
         public const string CapabilityKey = "Website.PublicLandingLive";
+        private static readonly Regex SafeSlugRegex = new(@"^[a-z0-9\-_]+$", RegexOptions.Compiled);
         private readonly MyDmcDbContext _db;
         private readonly ITenantContext _tenantContext;
         private readonly ITenantCapabilityService _capabilities;
         private readonly IFeatureFlagService _featureFlags;
         private readonly IMemoryCache _cache;
+        private readonly IWebHostEnvironment? _env;
 
         public PublicLandingController(
             MyDmcDbContext db,
             ITenantContext tenantContext,
             ITenantCapabilityService capabilities,
             IFeatureFlagService featureFlags,
-            IMemoryCache cache)
+            IMemoryCache cache,
+            IWebHostEnvironment? env = null)
         {
             _db = db;
             _tenantContext = tenantContext;
             _capabilities = capabilities;
             _featureFlags = featureFlags;
             _cache = cache;
+            _env = env;
         }
 
         private static string CacheKey(int tenantId) => $"public_landing_cfg:t{tenantId}";
@@ -126,6 +134,9 @@ namespace MyDmc.Api.Controllers
             string tagline = "Destination Management & Group Tour Operations";
             string? logoUrl = $"/api/tenant/logo/{Uri.EscapeDataString(tenant.Slug)}";
 
+            JsonElement? landingVideos = null;
+            JsonElement? visitorDemoLogin = null;
+
             if (!string.IsNullOrWhiteSpace(tenant.BrandingJson))
             {
                 try
@@ -140,23 +151,43 @@ namespace MyDmc.Api.Controllers
                         accentColor = ac.GetString()!;
                     if (r.TryGetProperty("tagline", out var tg) && tg.ValueKind == JsonValueKind.String && !string.IsNullOrWhiteSpace(tg.GetString()))
                         tagline = tg.GetString()!;
+                    if (websiteLive && r.TryGetProperty("landingVideos", out var lv) && lv.ValueKind == JsonValueKind.Array)
+                        landingVideos = lv.Clone();
+                    if (websiteLive && r.TryGetProperty("visitorDemoLogin", out var vdl) && vdl.ValueKind == JsonValueKind.Object)
+                        visitorDemoLogin = vdl.Clone();
                 }
                 catch { }
             }
 
-            // Strictly safe public fields only (zero tenant users, tours, financials, keys, or IDs)
-            var payload = new
-            {
-                websiteLive,
-                slug = tenant.Slug,
-                brandName,
-                loginPath = $"/{tenant.Slug}/login",
-                primaryColor,
-                accentColor,
-                tagline,
-                logoUrl,
-                currency = tenant.DefaultCurrency
-            };
+            // Strictly safe public fields only when WebsiteLive is OFF; when LIVE, also expose
+            // tenant-configured landingVideos & optional visitorDemoLogin configured in BrandingJson.
+            object payload = websiteLive
+                ? new
+                {
+                    websiteLive,
+                    slug = tenant.Slug,
+                    brandName,
+                    loginPath = $"/{tenant.Slug}/login",
+                    primaryColor,
+                    accentColor,
+                    tagline,
+                    logoUrl,
+                    currency = tenant.DefaultCurrency,
+                    landingVideos,
+                    visitorDemoLogin
+                }
+                : new
+                {
+                    websiteLive,
+                    slug = tenant.Slug,
+                    brandName,
+                    loginPath = $"/{tenant.Slug}/login",
+                    primaryColor,
+                    accentColor,
+                    tagline,
+                    logoUrl,
+                    currency = tenant.DefaultCurrency
+                };
 
             _cache.Set(ck, payload, new MemoryCacheEntryOptions
             {
@@ -165,6 +196,85 @@ namespace MyDmc.Api.Controllers
             });
 
             return Ok(payload);
+        }
+
+        [AllowAnonymous]
+        [HttpGet("public/media/{slug}/{fileName}")]
+        public async Task<IActionResult> GetPublicMedia(string slug, string fileName, CancellationToken ct = default)
+        {
+            var normalizedSlug = (slug ?? string.Empty).Trim().ToLowerInvariant();
+            if (string.IsNullOrWhiteSpace(normalizedSlug) || !SafeSlugRegex.IsMatch(normalizedSlug))
+                return BadRequest(new { error = "Invalid tenant slug." });
+
+            var safeFileName = Path.GetFileName(fileName ?? string.Empty);
+            if (string.IsNullOrWhiteSpace(safeFileName) ||
+                !string.Equals(safeFileName, fileName, StringComparison.Ordinal) ||
+                safeFileName.Contains("..", StringComparison.Ordinal))
+            {
+                return BadRequest(new { error = "Invalid media file name." });
+            }
+
+            var ext = Path.GetExtension(safeFileName).ToLowerInvariant();
+            var contentType = ext switch
+            {
+                ".mp4" => "video/mp4",
+                ".webm" => "video/webm",
+                _ => null
+            };
+            if (contentType == null)
+                return BadRequest(new { error = "Unsupported media format." });
+
+            PlatformTenant? tenant;
+            using (_tenantContext.BeginSuperAdminBypassScope("public-landing-media"))
+            {
+                tenant = await _db.PlatformTenants.AsNoTracking()
+                    .FirstOrDefaultAsync(t => t.Slug.ToLower() == normalizedSlug && t.Status != "Archived", ct);
+            }
+            if (tenant == null || string.IsNullOrWhiteSpace(tenant.BrandingJson))
+                return NotFound();
+
+            // Allow ONLY files explicitly declared in this tenant's BrandingJson.landingVideos
+            var allowed = false;
+            try
+            {
+                using var doc = JsonDocument.Parse(tenant.BrandingJson);
+                if (doc.RootElement.TryGetProperty("landingVideos", out var lv) && lv.ValueKind == JsonValueKind.Array)
+                {
+                    foreach (var item in lv.EnumerateArray())
+                    {
+                        if (item.ValueKind != JsonValueKind.Object) continue;
+                        if (item.TryGetProperty("fileName", out var fn) &&
+                            fn.ValueKind == JsonValueKind.String &&
+                            string.Equals(fn.GetString(), safeFileName, StringComparison.OrdinalIgnoreCase))
+                        {
+                            allowed = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                return NotFound();
+            }
+
+            if (!allowed)
+                return NotFound();
+
+            var contentRoot = _env?.ContentRootPath ?? Directory.GetCurrentDirectory();
+            var candidates = new[]
+            {
+                Path.GetFullPath(Path.Combine(contentRoot, "App_Data", "Tenants", normalizedSlug, "marketing", safeFileName)),
+                Path.GetFullPath(Path.Combine(contentRoot, "..", "UserManuals", "marketing", safeFileName)),
+                Path.GetFullPath(Path.Combine(contentRoot, "UserManuals", "marketing", safeFileName))
+            };
+
+            var resolvedPath = candidates.FirstOrDefault(System.IO.File.Exists);
+            if (resolvedPath == null)
+                return NotFound();
+
+            Response.Headers["Cache-Control"] = "public, max-age=3600";
+            return PhysicalFile(resolvedPath, contentType, enableRangeProcessing: true);
         }
 
         [HttpPut("tenant/website-live")]

@@ -18,6 +18,7 @@ namespace MyDmc.Api.Services
             "/api/tenant/logo",
             "/api/platform/organization/logo/file",
             "/api/public/landing-config",
+            "/api/public/media",
             "/api/ai-bridge/openapi.json",
             "/openapi",
             "/scalar",

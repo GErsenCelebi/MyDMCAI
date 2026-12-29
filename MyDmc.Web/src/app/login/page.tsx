@@ -4,7 +4,7 @@ import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import {
-  Lock, Mail, Key, ShieldCheck, ArrowRight, Building2, AlertTriangle, Loader2, Globe, Eye, EyeOff
+  Lock, Mail, Key, ShieldCheck, ArrowRight, Building2, AlertTriangle, Loader2, Globe, Eye, EyeOff, UserCheck, Copy, Check, Video
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useTenantBootstrap } from '@/context/TenantBootstrapContext';
@@ -40,6 +40,20 @@ interface SlugBootstrapInfo {
     primaryColor?: string;
     accentColor?: string;
     sidebarBg?: string;
+    landingVideos?: Array<{
+      id: string;
+      language: string;
+      title: string;
+      url: string;
+    }>;
+    visitorDemoLogin?: {
+      enabled: boolean;
+      email: string;
+      password: string;
+      role?: string;
+      roleLabel?: string;
+      restrictionsNote?: string;
+    };
   };
 }
 
@@ -65,6 +79,7 @@ export default function LoginPage() {
   const [sessionExpiredNotice, setSessionExpiredNotice] = useState(false);
   const [tenantMismatchNotice, setTenantMismatchNotice] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [copiedField, setCopiedField] = useState<string | null>(null);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -122,6 +137,11 @@ export default function LoginPage() {
           setOrgInfo(data);
           if (!isAuthenticated) {
             setSelectedTenantSlug(data.slug);
+          }
+          const vDemo = data.branding?.visitorDemoLogin;
+          if (searchParams.get('visitor') === '1' && vDemo?.enabled && vDemo.email && vDemo.password) {
+            setEmail(vDemo.email);
+            setPassword(vDemo.password);
           }
           document.title = `Sign In — ${data.displayName}`;
           setMode('tenant');
@@ -243,11 +263,23 @@ export default function LoginPage() {
     const primary = orgInfo.branding?.primaryColor || '#2563eb';
     const accent = orgInfo.branding?.accentColor || '#0ea5e9';
     const logoUrl = orgInfo.branding?.logoUrl || '/dmsagent-ai-icon-badge.png';
+    const visitorDemo = orgInfo.branding?.visitorDemoLogin?.enabled ? orgInfo.branding.visitorDemoLogin : null;
+    const hasLandingVideos = Array.isArray(orgInfo.branding?.landingVideos) && orgInfo.branding.landingVideos.length > 0;
+
+    const copyVisitorValue = async (key: string, value: string) => {
+      try {
+        if (typeof navigator !== 'undefined' && navigator.clipboard) {
+          await navigator.clipboard.writeText(value);
+        }
+        setCopiedField(key);
+        window.setTimeout(() => setCopiedField((prev) => (prev === key ? null : prev)), 1600);
+      } catch {}
+    };
 
     return (
       <div
         data-testid="tenant-login-page"
-        className="min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center p-4 sm:p-6 relative overflow-hidden font-sans"
+        className="min-h-[100dvh] w-full bg-slate-950 text-slate-100 flex flex-col items-center justify-center px-4 py-8 sm:px-6 relative overflow-x-hidden font-sans"
       >
         <div
           className="absolute -top-40 -left-40 w-96 h-96 rounded-full blur-3xl opacity-25 pointer-events-none"
@@ -365,6 +397,71 @@ export default function LoginPage() {
               )}
             </button>
           </form>
+
+          {visitorDemo && (
+            <div
+              data-testid="login-visitor-demo-card"
+              className="rounded-xl border border-emerald-500/30 bg-slate-950/70 p-4 space-y-2.5"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 text-xs font-bold text-emerald-400">
+                  <UserCheck className="w-4 h-4 shrink-0" />
+                  <span>{visitorDemo.roleLabel || 'Manager (Visitor Access)'}</span>
+                </div>
+                <button
+                  type="button"
+                  data-testid="fill-visitor-credentials-btn"
+                  onClick={() => {
+                    setEmail(visitorDemo.email);
+                    setPassword(visitorDemo.password);
+                    setError('');
+                  }}
+                  className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-emerald-600/20 border border-emerald-500/40 text-emerald-300 hover:bg-emerald-600/30 transition-colors cursor-pointer"
+                >
+                  Fill Credentials
+                </button>
+              </div>
+              <div className="grid grid-cols-1 gap-1.5 text-[11px] font-mono">
+                <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                  <span className="text-slate-300 truncate">{visitorDemo.email}</span>
+                  <button
+                    type="button"
+                    aria-label="Copy visitor email"
+                    onClick={() => copyVisitorValue('email', visitorDemo.email)}
+                    className="text-slate-400 hover:text-white cursor-pointer shrink-0"
+                  >
+                    {copiedField === 'email' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+                <div className="flex items-center justify-between gap-2 bg-slate-900/90 border border-slate-800 rounded-lg px-2.5 py-1.5">
+                  <span className="text-slate-300 truncate">{visitorDemo.password}</span>
+                  <button
+                    type="button"
+                    aria-label="Copy visitor password"
+                    onClick={() => copyVisitorValue('password', visitorDemo.password)}
+                    className="text-slate-400 hover:text-white cursor-pointer shrink-0"
+                  >
+                    {copiedField === 'password' ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
+              </div>
+              {visitorDemo.restrictionsNote && (
+                <p className="text-[11px] text-slate-400 leading-snug">
+                  {visitorDemo.restrictionsNote}
+                </p>
+              )}
+              {hasLandingVideos && (
+                <Link
+                  href={`/?slug=${encodeURIComponent(orgInfo.slug)}#demo-videos`}
+                  data-testid="login-watch-demo-videos-link"
+                  className="inline-flex items-center gap-1.5 text-[11px] font-semibold hover:underline pt-0.5"
+                  style={{ color: accent }}
+                >
+                  <Video className="w-3.5 h-3.5" /> Watch English &amp; Turkish Demo Videos
+                </Link>
+              )}
+            </div>
+          )}
 
           <p className="text-center text-[11px] text-slate-500 pt-1">
             © {new Date().getFullYear()} {orgInfo.displayName}

@@ -10,6 +10,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using MyDmc.Api.Models;
+using MyDmc.Api.Models.Platform;
 using MyDmc.Api.Services.Ai;
 using MyDmc.Api.Services.Platform;
 using MyDmc.Common.Security;
@@ -99,7 +100,9 @@ namespace MyDmc.Api.Data.Bootstrap
                 await File.WriteAllTextAsync(logoPath, DemoLogoSvg, Encoding.UTF8, ct);
             }
 
-            // Ensure branding JSON points to the bundled SVG logo & Demo Smart Agent
+            // Ensure branding JSON points to the bundled SVG logo, Demo Smart Agent,
+            // prepared EN/TR marketing videos, and pre-login Visitor Demo credentials (Manager access).
+            var syncedVideos = SyncDemoMarketingVideos(contentRootPath, CanonicalSlug);
             using (tenantContext.BeginSuperAdminBypassScope("demo-branding-sync"))
             {
                 var tenant = await db.PlatformTenants.FirstOrDefaultAsync(t => t.Id == prov.TenantId, ct);
@@ -124,10 +127,44 @@ namespace MyDmc.Api.Data.Bootstrap
                     obj["accentColor"] = "#6366f1";
                     obj["sidebarBg"] = "#064e3b";
                     obj["isUnoClassic"] = false;
+                    obj["tagline"] = "Explore the live DMSAgent.AI white-label workspace, watch English & Turkish product demos, or sign in with visitor Manager access.";
+                    obj["landingVideos"] = syncedVideos;
+                    obj["visitorDemoLogin"] = new JsonObject
+                    {
+                        ["enabled"] = true,
+                        ["email"] = "manager@demo-dmc.com",
+                        ["password"] = demoPass,
+                        ["role"] = "Manager",
+                        ["roleLabel"] = "Manager (Visitor Access)",
+                        ["restrictionsNote"] = "Explore dashboards, tours, calendar, suppliers, reports, and AI Smart Agent. Workflow rules, RBAC permissions, task templates, and organization settings are locked to Administrators."
+                    };
                     tenant.BrandingJson = obj.ToJsonString();
                     tenant.UpdatedAtUtc = DateTime.UtcNow;
-                    await db.SaveChangesAsync(ct);
                 }
+
+                // Enable Website.PublicLandingLive strictly for demo-dmc ONLY (never alters other tenants).
+                const string websiteCapKey = "Website.PublicLandingLive";
+                var existingOverride = await db.PlatformTenantFeatureOverrides
+                    .FirstOrDefaultAsync(o => o.TenantId == prov.TenantId && o.CapabilityKey == websiteCapKey, ct);
+                if (existingOverride == null)
+                {
+                    db.PlatformTenantFeatureOverrides.Add(new PlatformTenantFeatureOverride
+                    {
+                        TenantId = prov.TenantId,
+                        CapabilityKey = websiteCapKey,
+                        OverrideState = "ForceOn",
+                        UpdatedBy = "system-demo-seeder",
+                        UpdatedAtUtc = DateTime.UtcNow
+                    });
+                }
+                else if (!string.Equals(existingOverride.OverrideState, "ForceOn", StringComparison.OrdinalIgnoreCase))
+                {
+                    existingOverride.OverrideState = "ForceOn";
+                    existingOverride.UpdatedBy = "system-demo-seeder";
+                    existingOverride.UpdatedAtUtc = DateTime.UtcNow;
+                }
+
+                await db.SaveChangesAsync(ct);
             }
 
             var summary = await SeedOperationalDataForTenantAsync(
@@ -138,6 +175,82 @@ namespace MyDmc.Api.Data.Bootstrap
                 summary.TenantId, summary.Slug, summary.ProjectsCount, summary.ToursCount, summary.UsersCount, summary.KbDocsCount, summary.WasAlreadySeeded);
 
             return summary;
+        }
+
+        private static JsonArray SyncDemoMarketingVideos(string contentRootPath, string demoSlug)
+        {
+            var catalog = new (string Id, string FileName, string Lang, string LangLabel, string Title, string Subtitle, string Duration, string Category, bool Featured)[]
+            {
+                ("dmsagent-flagship-en", "DMSAgent_AI_Flagship_Demo_1080p.mp4", "en", "English",
+                    "DMSAgent.AI Flagship Product Demo",
+                    "Full end-to-end DMC operations, itineraries, finance & AI Smart Agent walkthrough.",
+                    "Full Demo", "Flagship", true),
+                ("dmsagent-flagship-tr", "DMSAgent_AI_Flagship_Demo_TR_1080p.mp4", "tr", "Türkçe",
+                    "DMSAgent.AI Kapsamlı Ürün Tanıtımı (Türkçe)",
+                    "Uçtan uca DMC operasyonları, tur planlama, finans ve AI Smart Agent demosu.",
+                    "Tam Demo", "Flagship", true),
+                ("dmsagent-teaser-en", "DMSAgent_AI_60s_Teaser_1080p.mp4", "en", "English",
+                    "DMSAgent.AI 60-Second Teaser",
+                    "Quick executive overview in 60 seconds.",
+                    "60s", "Teaser", false),
+                ("dmsagent-teaser-tr", "DMSAgent_AI_60s_Teaser_TR_1080p.mp4", "tr", "Türkçe",
+                    "DMSAgent.AI 60 Saniyelik Kısa Tanıtım (Türkçe)",
+                    "60 saniyede hızlı platform özeti.",
+                    "60 sn", "Teaser", false),
+                ("demo-dmc-showcase-en", "Demo_DMC_Full_Product_Showcase_1080p.mp4", "en", "English",
+                    "Demo DMC Full Product Showcase",
+                    "White-label Demo DMC workspace walkthrough.",
+                    "Showcase", "Showcase", false),
+                ("demo-dmc-teaser-en", "Demo_DMC_60s_Social_Teaser_1080p.mp4", "en", "English",
+                    "Demo DMC 60-Second Social Teaser",
+                    "Short white-label highlight reel.",
+                    "60s", "Teaser", false)
+            };
+
+            var sourceCandidates = new[]
+            {
+                Path.GetFullPath(Path.Combine(contentRootPath, "..", "UserManuals", "marketing")),
+                Path.GetFullPath(Path.Combine(contentRootPath, "UserManuals", "marketing"))
+            };
+            var sourceDir = sourceCandidates.FirstOrDefault(Directory.Exists);
+            var targetDir = Path.Combine(contentRootPath, "App_Data", "Tenants", demoSlug, "marketing");
+            Directory.CreateDirectory(targetDir);
+
+            var arr = new JsonArray();
+            foreach (var v in catalog)
+            {
+                var targetFile = Path.Combine(targetDir, v.FileName);
+                if (!string.IsNullOrWhiteSpace(sourceDir))
+                {
+                    var srcFile = Path.Combine(sourceDir, v.FileName);
+                    if (File.Exists(srcFile))
+                    {
+                        var srcInfo = new FileInfo(srcFile);
+                        if (!File.Exists(targetFile) || new FileInfo(targetFile).Length != srcInfo.Length)
+                        {
+                            File.Copy(srcFile, targetFile, overwrite: true);
+                        }
+                    }
+                }
+
+                // Register video metadata in BrandingJson so links work deterministically
+                // when either tenant App_Data/marketing or local dev UserManuals/marketing has the file.
+                arr.Add(new JsonObject
+                {
+                    ["id"] = v.Id,
+                    ["language"] = v.Lang,
+                    ["languageLabel"] = v.LangLabel,
+                    ["title"] = v.Title,
+                    ["subtitle"] = v.Subtitle,
+                    ["duration"] = v.Duration,
+                    ["category"] = v.Category,
+                    ["featured"] = v.Featured,
+                    ["fileName"] = v.FileName,
+                    ["url"] = $"/api/public/media/{demoSlug}/{v.FileName}"
+                });
+            }
+
+            return arr;
         }
 
         public static async Task<DemoSeedSummary> SeedOperationalDataForTenantAsync(
