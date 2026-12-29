@@ -7,6 +7,11 @@ using MyDmc.Api.Services.Finance;
 
 namespace MyDmc.Api.Controllers
 {
+    public sealed class UpdateProjectStatusRequest
+    {
+        public int ProjectStatusId { get; set; }
+    }
+
     [Route("api/[controller]")]
     [ApiController]
     public class ProjectsController : ControllerBase
@@ -291,6 +296,29 @@ namespace MyDmc.Api.Controllers
                 project.ClientId = client.Id;
             }
 
+            // Clear detached navigation property and ensure ProjectStatusId belongs to this tenant
+            project.ProjectStatus = null;
+            if (!await _context.ProjectStatuses.AnyAsync(s => s.Id == project.ProjectStatusId))
+            {
+                var defaultStatus = await _context.ProjectStatuses.OrderBy(s => s.OrderIndex).FirstOrDefaultAsync();
+                if (defaultStatus == null)
+                {
+                    var defaults = new List<ProjectStatus>
+                    {
+                        new ProjectStatus { Name = "Draft", OrderIndex = 1 },
+                        new ProjectStatus { Name = "Planning", OrderIndex = 2 },
+                        new ProjectStatus { Name = "Active", OrderIndex = 3 },
+                        new ProjectStatus { Name = "On Hold", OrderIndex = 4 },
+                        new ProjectStatus { Name = "Completed", OrderIndex = 5 },
+                        new ProjectStatus { Name = "Cancelled", OrderIndex = 6 }
+                    };
+                    _context.ProjectStatuses.AddRange(defaults);
+                    await _context.SaveChangesAsync();
+                    defaultStatus = defaults[0];
+                }
+                project.ProjectStatusId = defaultStatus.Id;
+            }
+
             _context.Projects.Add(project);
             await _context.SaveChangesAsync();
 
@@ -301,6 +329,38 @@ namespace MyDmc.Api.Controllers
             }
 
             return CreatedAtAction(nameof(GetProject), new { id = project.Id }, project);
+        }
+
+        // PATCH: api/Projects/5/status
+        [HttpPatch("{id:int}/status")]
+        public async Task<IActionResult> UpdateProjectStatus(int id, [FromBody] UpdateProjectStatusRequest request)
+        {
+            if (string.Equals(Request?.Headers["X-User-Role"].FirstOrDefault(), "Guide", StringComparison.OrdinalIgnoreCase))
+            {
+                return StatusCode(403, new { error = "Guides are not permitted to modify projects." });
+            }
+
+            var existing = await _context.Projects.FirstOrDefaultAsync(p => p.Id == id);
+            if (existing == null)
+            {
+                return NotFound(new { error = "Project not found." });
+            }
+
+            var targetStatus = await _context.ProjectStatuses.FirstOrDefaultAsync(s => s.Id == request.ProjectStatusId);
+            if (targetStatus == null)
+            {
+                return BadRequest(new { error = "Invalid project status for this organization." });
+            }
+
+            existing.ProjectStatusId = targetStatus.Id;
+            await _context.SaveChangesAsync();
+
+            return Ok(new
+            {
+                id = existing.Id,
+                projectStatusId = existing.ProjectStatusId,
+                projectStatus = targetStatus.Name
+            });
         }
 
         // PUT: api/Projects/5
@@ -316,14 +376,38 @@ namespace MyDmc.Api.Controllers
                 return BadRequest();
             }
 
-            _context.Entry(project).State = EntityState.Modified;
+            var existing = await _context.Projects.FirstOrDefaultAsync(p => p.Id == id);
+            if (existing == null)
+            {
+                return NotFound();
+            }
+
+            if (project.ProjectStatusId > 0 && project.ProjectStatusId != existing.ProjectStatusId)
+            {
+                var statusExists = await _context.ProjectStatuses.AnyAsync(s => s.Id == project.ProjectStatusId);
+                if (!statusExists)
+                {
+                    return BadRequest(new { error = "Invalid project status for this organization." });
+                }
+            }
+
+            // Copy mutable scalar fields while preserving existing.TenantId (Ring 1 / Ring 4 RLS safety)
+            existing.ProjectCode = project.ProjectCode;
+            if (project.ClientId > 0) existing.ClientId = project.ClientId;
+            if (project.StartDate != default) existing.StartDate = project.StartDate;
+            if (project.EndDate != default) existing.EndDate = project.EndDate;
+            existing.Description = project.Description ?? string.Empty;
+            existing.ApproxBudget = project.ApproxBudget;
+            if (!string.IsNullOrWhiteSpace(project.BaseCurrency)) existing.BaseCurrency = project.BaseCurrency;
+            if (project.ProjectStatusId > 0) existing.ProjectStatusId = project.ProjectStatusId;
+            if (project.CustomFieldsJson != null) existing.CustomFieldsJson = project.CustomFieldsJson;
 
             try
             {
                 await _context.SaveChangesAsync();
-                if (!string.IsNullOrWhiteSpace(project.ProjectCode) && _storageService != null)
+                if (!string.IsNullOrWhiteSpace(existing.ProjectCode) && _storageService != null)
                 {
-                    await _storageService.EnsureProjectFolderAsync(project.ProjectCode);
+                    await _storageService.EnsureProjectFolderAsync(existing.ProjectCode);
                 }
             }
             catch (DbUpdateConcurrencyException)

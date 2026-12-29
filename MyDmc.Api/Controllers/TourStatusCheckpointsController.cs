@@ -3,6 +3,8 @@ using Microsoft.EntityFrameworkCore;
 using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
+using MyDmc.Api.Services.Platform;
+using MyDmc.Common.Security;
 
 namespace MyDmc.Api.Controllers
 {
@@ -11,10 +13,36 @@ namespace MyDmc.Api.Controllers
     public class TourStatusCheckpointsController : ControllerBase
     {
         private readonly MyDmcDbContext _context;
+        private readonly ITenantContext? _tenantContext;
+        private readonly ITenantCapabilityService? _capabilities;
+        private readonly IFeatureFlagService? _featureFlags;
 
-        public TourStatusCheckpointsController(MyDmcDbContext context)
+        public TourStatusCheckpointsController(
+            MyDmcDbContext context,
+            ITenantContext? tenantContext = null,
+            ITenantCapabilityService? capabilities = null,
+            IFeatureFlagService? featureFlags = null)
         {
             _context = context;
+            _tenantContext = tenantContext;
+            _capabilities = capabilities;
+            _featureFlags = featureFlags;
+        }
+
+        private async Task<bool> IsStrictFinancialGateEnabledAsync()
+        {
+            var tid = _tenantContext?.TenantId > 0 ? _tenantContext.TenantId : 1;
+            if (_capabilities != null)
+            {
+                try { if (await _capabilities.IsEnabledAsync(tid, TourFinancialClosureController.CapabilityKey)) return true; }
+                catch { }
+            }
+            if (_featureFlags != null)
+            {
+                try { if (await _featureFlags.IsEnabledAsync(FeatureFlagKeys.CashFlow_StrictFinancialCloseGate)) return true; }
+                catch { }
+            }
+            return false;
         }
 
         // GET: api/TourStatusCheckpoints
@@ -142,6 +170,31 @@ namespace MyDmc.Api.Controllers
             if (targetStatus >= 3 && targetStatus <= 5 && missingMainServices.Count > 0)
             {
                 canAdvance = false;
+            }
+
+            // Sprint M12 (#80): Strict Financial Close Gate (default OFF = zero regression)
+            var strictFinGate = await IsStrictFinancialGateEnabledAsync();
+            var unsettledItems = (tour.TourServices ?? new List<TourService>())
+                .Where(s => !string.Equals(s.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(s.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase))
+                .Select(s => new { s.Id, s.Description, s.TotalAmount, isRevenue = s.IsRevenue == true, s.FinancialCloseStatus })
+                .ToList();
+            if (strictFinGate && targetStatus == 5 && unsettledItems.Count > 0)
+            {
+                canAdvance = false;
+                missingMandatoryCount++;
+                evaluationResults.Add(new
+                {
+                    Id = -12,
+                    TargetStatusId = 5,
+                    CheckpointKey = "ALL_FINANCIAL_ITEMS_SETTLED",
+                    Name = "All Financial Items Settled / Done",
+                    Description = "All Expense and Revenue lines must be marked Done or Waived before Completed.",
+                    IsMandatory = true,
+                    WarningThresholdDays = (int?)null,
+                    IsSatisfied = false,
+                    Reason = $"{unsettledItems.Count} financial item(s) remain Open."
+                });
             }
 
             return Ok(new
@@ -326,6 +379,25 @@ namespace MyDmc.Api.Controllers
                             list.Add(new ChkResultInternal { CheckpointKey = $"MISSING_{m.ToUpper().Replace(" ", "_")}", Name = $"Mandatory Main Service: {m}", IsSatisfied = false, IsMandatory = true });
                         }
                     }
+                }
+            }
+
+            if (targetStatusId == 5 && await IsStrictFinancialGateEnabledAsync())
+            {
+                var openCount = (tour.TourServices ?? new List<TourService>())
+                    .Count(s => !string.Equals(s.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                                !string.Equals(s.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase));
+                if (openCount > 0)
+                {
+                    canAdvance = false;
+                    missingCount++;
+                    list.Add(new ChkResultInternal
+                    {
+                        CheckpointKey = "ALL_FINANCIAL_ITEMS_SETTLED",
+                        Name = $"All Financial Items Settled ({openCount} Open)",
+                        IsSatisfied = false,
+                        IsMandatory = true
+                    });
                 }
             }
 

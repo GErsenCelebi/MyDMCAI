@@ -68,6 +68,7 @@ export default function ProjectsPage() {
   const [statuses, setStatuses] = useState<ProjectStatus[]>(DEFAULT_PROJECT_STATUSES);
   const [loading, setLoading] = useState(true);
   const [fetchError, setFetchError] = useState<string | null>(null);
+  const [moveError, setMoveError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -85,8 +86,8 @@ export default function ProjectsPage() {
     projectStatusId: 1,
   });
 
-  const fetchData = async () => {
-    setLoading(true);
+  const fetchData = async (silent = false) => {
+    if (!silent) setLoading(true);
     setFetchError(null);
     try {
       const headers = getAuthHeaders();
@@ -100,7 +101,13 @@ export default function ProjectsPage() {
       if (statusRes.ok) {
         const s = await statusRes.json();
         if (Array.isArray(s) && s.length > 0) {
-          setStatuses(s.sort((a: ProjectStatus, b: ProjectStatus) => a.orderIndex - b.orderIndex));
+          const sorted = s.sort((a: ProjectStatus, b: ProjectStatus) => a.orderIndex - b.orderIndex);
+          setStatuses(sorted);
+          setNewProject(prev =>
+            sorted.some((st: ProjectStatus) => st.id === prev.projectStatusId)
+              ? prev
+              : { ...prev, projectStatusId: sorted[0].id }
+          );
         } else {
           setStatuses(DEFAULT_PROJECT_STATUSES);
         }
@@ -112,7 +119,7 @@ export default function ProjectsPage() {
       setFetchError(`Unable to reach MyDmc API backend (${getApiUrl()}). Please ensure MyDmc.Api is running.`);
       setStatuses(DEFAULT_PROJECT_STATUSES);
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   };
 
@@ -163,12 +170,12 @@ export default function ProjectsPage() {
     try {
       const res = await fetch(`${API}/projects`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify(newProject),
       });
       if (res.ok) {
         setIsModalOpen(false);
-        setNewProject({ projectCode: '', clientId: 0, startDate: '', endDate: '', description: '', approxBudget: 0, projectStatusId: 1 });
+        setNewProject({ projectCode: '', clientId: 0, startDate: '', endDate: '', description: '', approxBudget: 0, projectStatusId: statuses[0]?.id || 1 });
         fetchData();
       }
     } catch (err) {
@@ -180,15 +187,26 @@ export default function ProjectsPage() {
 
   const handleMoveToStatus = async (project: Project, newStatusId: number) => {
     setMoveDropdownOpen(null);
+    setMoveError(null);
+    const previousStatusId = project.projectStatusId;
+    setProjects(prev => prev.map(p => (p.id === project.id ? { ...p, projectStatusId: newStatusId } : p)));
     try {
-      const res = await fetch(`${API}/projects/${project.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...project, projectStatusId: newStatusId }),
+      const res = await fetch(`${API}/projects/${project.id}/status`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify({ projectStatusId: newStatusId }),
       });
-      if (res.ok) fetchData();
+      if (res.ok) {
+        await fetchData(true);
+      } else {
+        const data = await res.json().catch(() => null);
+        setProjects(prev => prev.map(p => (p.id === project.id ? { ...p, projectStatusId: previousStatusId } : p)));
+        setMoveError(data?.error || 'Failed to move project to the selected lane.');
+      }
     } catch (err) {
       console.error('Failed to move project:', err);
+      setProjects(prev => prev.map(p => (p.id === project.id ? { ...p, projectStatusId: previousStatusId } : p)));
+      setMoveError('Failed to move project to the selected lane.');
     }
   };
 
@@ -228,7 +246,8 @@ export default function ProjectsPage() {
   const handleDrop = async (e: React.DragEvent, targetStatusId: number) => {
     e.preventDefault();
     setDragOverStatusId(null);
-    const projectId = parseInt(e.dataTransfer.getData('text/plain'));
+    const rawId = e.dataTransfer.getData('text/plain');
+    const projectId = Number(rawId) || draggedProjectId;
     const project = projects.find(p => p.id === projectId);
     if (project && project.projectStatusId !== targetStatusId) {
       await handleMoveToStatus(project, targetStatusId);
@@ -291,6 +310,23 @@ export default function ProjectsPage() {
         <div className="absolute top-0 left-0 w-full h-96 bg-gradient-to-b from-blue-50/50 dark:from-blue-950/20 to-transparent pointer-events-none" />
 
         <div className="relative z-0">
+          {moveError && (
+            <div className="mb-4 p-3.5 bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 rounded-xl flex items-center justify-between text-rose-800 dark:text-rose-200 text-xs shadow-sm" data-testid="project-move-error">
+              <div className="flex items-center gap-2">
+                <AlertTriangle className="w-4 h-4 text-rose-600 dark:text-rose-400 shrink-0" />
+                <span className="font-medium">{moveError}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMoveError(null)}
+                className="p-1 text-rose-500 hover:text-rose-700 dark:hover:text-rose-300 rounded-lg cursor-pointer"
+                aria-label="Dismiss error"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+
           {fetchError && (
             <div className="mb-6 p-4 bg-amber-50 border border-amber-200 rounded-2xl flex items-center justify-between text-amber-900 text-xs shadow-sm">
               <div className="flex items-center gap-2.5">
@@ -325,6 +361,8 @@ export default function ProjectsPage() {
                 return (
                   <div
                     key={status.id}
+                    data-testid={`project-lane-${status.id}`}
+                    data-status-name={status.name}
                     className={`flex-1 min-w-[200px] flex flex-col transition-all duration-200 ${dragOverStatusId === status.id ? 'scale-[1.01]' : ''}`}
                     onDragOver={(e) => handleDragOver(e, status.id)}
                     onDragLeave={handleDragLeave}
@@ -350,13 +388,14 @@ export default function ProjectsPage() {
                           <p className="text-xs text-slate-400 font-medium">No projects</p>
                         </div>
                       ) : (
-                        columnProjects.map(project => (
+                        columnProjects.map((project, idx) => (
                           <div
                             key={project.id}
+                            data-testid={`project-card-${project.id}`}
                             draggable
                             onDragStart={(e) => handleDragStart(e, project)}
                             onDragEnd={handleDragEnd}
-                            className={`group bg-white/80 dark:bg-[#1E293B] backdrop-blur-sm rounded-xl border border-white/60 dark:border-slate-800 shadow-sm hover:shadow-md hover:bg-white dark:hover:bg-slate-800/90 transition-all duration-200 cursor-grab active:cursor-grabbing overflow-hidden ${draggedProjectId === project.id ? 'opacity-50 scale-95' : ''}`}
+                            className={`group relative bg-white/80 dark:bg-[#1E293B] backdrop-blur-sm rounded-xl border border-white/60 dark:border-slate-800 shadow-sm hover:shadow-md hover:bg-white dark:hover:bg-slate-800/90 transition-all duration-200 cursor-grab active:cursor-grabbing ${moveDropdownOpen === project.id ? 'z-30' : ''} ${draggedProjectId === project.id ? 'opacity-50 scale-95' : ''}`}
                           >
                             {/* Card body - clickable */}
                             <div
@@ -422,11 +461,13 @@ export default function ProjectsPage() {
                             {/* Move action */}
                             <div className="relative border-t border-slate-100 dark:border-slate-800 px-2.5 py-1.5" ref={moveDropdownOpen === project.id ? moveRef : undefined}>
                               <button
+                                type="button"
+                                data-testid={`project-move-trigger-${project.id}`}
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   setMoveDropdownOpen(moveDropdownOpen === project.id ? null : project.id);
                                 }}
-                                className="flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors w-full"
+                                className="flex items-center gap-1 text-[10px] font-medium text-slate-400 hover:text-blue-600 dark:hover:text-blue-400 transition-colors w-full cursor-pointer"
                               >
                                 <ArrowRight className="w-2.5 h-2.5" />
                                 Move to…
@@ -434,17 +475,19 @@ export default function ProjectsPage() {
                               </button>
 
                               {moveDropdownOpen === project.id && (
-                                <div className="absolute left-0 right-0 bottom-full mb-1 bg-white dark:bg-slate-900 rounded-lg shadow-xl border border-slate-200 dark:border-slate-800 z-30 py-1 mx-2">
+                                <div className={`absolute left-0 right-0 ${idx === 0 ? 'top-full mt-1' : 'bottom-full mb-1'} bg-white dark:bg-slate-900 rounded-lg shadow-xl border border-slate-200 dark:border-slate-800 z-40 py-1 mx-2`}>
                                   {statuses.filter(s => s.id !== project.projectStatusId).map(s => {
                                     const sc = getStatusColor(s.name);
                                     return (
                                       <button
                                         key={s.id}
+                                        type="button"
+                                        data-testid={`project-move-option-${project.id}-${s.id}`}
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleMoveToStatus(project, s.id);
                                         }}
-                                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left"
+                                        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors text-left cursor-pointer"
                                       >
                                         <span className={`w-2 h-2 rounded-full ${sc.dot}`} />
                                         {s.name}

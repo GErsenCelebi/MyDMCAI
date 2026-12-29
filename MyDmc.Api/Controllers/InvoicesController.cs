@@ -139,6 +139,17 @@ namespace MyDmc.Api.Controllers
                 }
             }
 
+            // Sprint M12 (#80): Invoices default to Done on upload with full uploader attribution
+            invoice.IsFinanciallyDone = true;
+            var rawUserName = Request?.Headers["X-User-Name"].FirstOrDefault();
+            invoice.UploadedByName = !string.IsNullOrWhiteSpace(rawUserName)
+                ? Uri.UnescapeDataString(rawUserName)
+                : (User?.Identity?.Name ?? "User");
+            invoice.UploadedByRole = Request?.Headers["X-User-Role"].FirstOrDefault() ?? "User";
+            if (int.TryParse(Request?.Headers["X-User-Id"].FirstOrDefault(), out var hdrUid))
+                invoice.UploadedByUserId = hdrUid;
+            invoice.UploadedAtUtc ??= DateTime.UtcNow;
+
             _context.Invoices.Add(invoice);
             await _context.SaveChangesAsync();
 

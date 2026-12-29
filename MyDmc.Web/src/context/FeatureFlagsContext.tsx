@@ -37,6 +37,7 @@ export const FEATURE_FLAGS = {
   CashFlow_AiCopilotE2E: 'CashFlow_AiCopilotE2E',
   RateHawk_SoftBookingItinerary: 'RateHawk_SoftBookingItinerary',
   WebsiteLive: 'WebsiteLive',
+  CashFlow_StrictFinancialCloseGate: 'CashFlow_StrictFinancialCloseGate',
 } as const;
 
 export type FeatureFlagKey = (typeof FEATURE_FLAGS)[keyof typeof FEATURE_FLAGS];
@@ -303,6 +304,17 @@ const DEFAULT_MODERNIZATION_CATALOG: FeatureFlagItem[] = [
     allowedRoles: 'Administrator,SuperAdmin',
     safetyNote: 'STRICTLY OFF by default across ALL plans. When OFF, "/" redirects directly to tenant login or workspace dashboard.',
     description: 'Enables the white-label public marketing homepage at "/" with an ERP Login CTA button.',
+  },
+  {
+    key: FEATURE_FLAGS.CashFlow_StrictFinancialCloseGate,
+    displayName: 'Strict Financial Close Gate',
+    isEnabled: false,
+    issueNumber: '#80',
+    layer: 'Backend/Frontend',
+    category: 'Modernization',
+    allowedRoles: 'Administrator,SuperAdmin,Manager',
+    safetyNote: 'STRICTLY OFF by default across ALL plans. When ON, blocks moving a tour to Completed while any Expense/Revenue line remains Open.',
+    description: 'Enforces ALL_FINANCIAL_ITEMS_SETTLED guard and enables expandable Financial Closure Audit Footer blocking mode.',
   },
 ];
 

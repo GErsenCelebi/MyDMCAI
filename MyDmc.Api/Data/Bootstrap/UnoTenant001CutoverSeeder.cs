@@ -787,6 +787,100 @@ BEGIN
         CREATE INDEX [IX_Hotels_TenantId_DataForSeoHotelId] ON [dbo].[Hotels] ([TenantId], [DataForSeoHotelId]) WHERE [DataForSeoHotelId] IS NOT NULL;
     IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID('dbo.Hotels') AND name = 'IX_Hotels_TenantId_CityNorm_Stars')
         CREATE INDEX [IX_Hotels_TenantId_CityNorm_Stars] ON [dbo].[Hotels] ([TenantId], [CityNormalized], [StarRating]);
+END;
+
+-- Sprint M12 (#80, #81, #85, #88): Financial Closure Gate, Self-Learning Invoice Matcher & Excursion Day-Slot Sync
+IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'TourServices' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    IF COL_LENGTH('dbo.TourServices', 'FinancialCloseStatus') IS NULL ALTER TABLE [dbo].[TourServices] ADD [FinancialCloseStatus] nvarchar(20) NOT NULL DEFAULT 'Open';
+    IF COL_LENGTH('dbo.TourServices', 'DoneMethod') IS NULL ALTER TABLE [dbo].[TourServices] ADD [DoneMethod] nvarchar(30) NULL;
+    IF COL_LENGTH('dbo.TourServices', 'MarkedDoneByUserId') IS NULL ALTER TABLE [dbo].[TourServices] ADD [MarkedDoneByUserId] int NULL;
+    IF COL_LENGTH('dbo.TourServices', 'MarkedDoneByName') IS NULL ALTER TABLE [dbo].[TourServices] ADD [MarkedDoneByName] nvarchar(150) NULL;
+    IF COL_LENGTH('dbo.TourServices', 'MarkedDoneByRole') IS NULL ALTER TABLE [dbo].[TourServices] ADD [MarkedDoneByRole] nvarchar(80) NULL;
+    IF COL_LENGTH('dbo.TourServices', 'MarkedDoneAtUtc') IS NULL ALTER TABLE [dbo].[TourServices] ADD [MarkedDoneAtUtc] datetime2 NULL;
+    IF COL_LENGTH('dbo.TourServices', 'DoneNotes') IS NULL ALTER TABLE [dbo].[TourServices] ADD [DoneNotes] nvarchar(500) NULL;
+    IF COL_LENGTH('dbo.TourServices', 'LinkedInvoiceId') IS NULL ALTER TABLE [dbo].[TourServices] ADD [LinkedInvoiceId] int NULL;
+    IF COL_LENGTH('dbo.TourServices', 'IsPaid') IS NULL ALTER TABLE [dbo].[TourServices] ADD [IsPaid] bit NOT NULL DEFAULT 0;
+    IF COL_LENGTH('dbo.TourServices', 'TimeOfDay') IS NULL ALTER TABLE [dbo].[TourServices] ADD [TimeOfDay] nvarchar(16) NULL;
+END;
+
+IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Invoices' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    IF COL_LENGTH('dbo.Invoices', 'IsFinanciallyDone') IS NULL ALTER TABLE [dbo].[Invoices] ADD [IsFinanciallyDone] bit NOT NULL DEFAULT 1;
+    IF COL_LENGTH('dbo.Invoices', 'UploadedByUserId') IS NULL ALTER TABLE [dbo].[Invoices] ADD [UploadedByUserId] int NULL;
+    IF COL_LENGTH('dbo.Invoices', 'UploadedByName') IS NULL ALTER TABLE [dbo].[Invoices] ADD [UploadedByName] nvarchar(150) NULL;
+    IF COL_LENGTH('dbo.Invoices', 'UploadedByRole') IS NULL ALTER TABLE [dbo].[Invoices] ADD [UploadedByRole] nvarchar(80) NULL;
+    IF COL_LENGTH('dbo.Invoices', 'UploadedAtUtc') IS NULL ALTER TABLE [dbo].[Invoices] ADD [UploadedAtUtc] datetime2 NULL;
+    IF COL_LENGTH('dbo.Invoices', 'SourceAttachmentId') IS NULL ALTER TABLE [dbo].[Invoices] ADD [SourceAttachmentId] int NULL;
+END;
+
+IF EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Excursions' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    IF COL_LENGTH('dbo.Excursions', 'TimeSlotType') IS NULL ALTER TABLE [dbo].[Excursions] ADD [TimeSlotType] nvarchar(24) NOT NULL DEFAULT 'DayTrip';
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'TourServiceInvoiceLinks' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[TourServiceInvoiceLinks] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [TourId] int NOT NULL,
+        [TourServiceId] int NOT NULL,
+        [InvoiceId] int NOT NULL,
+        [AllocatedAmount] decimal(18,2) NOT NULL DEFAULT 0,
+        [MatchMethod] nvarchar(30) NOT NULL DEFAULT 'Manual',
+        [ConfidenceScore] decimal(5,4) NOT NULL DEFAULT 1.0000,
+        [LinkedByUserId] int NULL,
+        [LinkedByName] nvarchar(150) NULL,
+        [LinkedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_TourServiceInvoiceLinks] PRIMARY KEY ([Id])
+    );
+    CREATE INDEX [IX_TourServiceInvoiceLinks_Tenant_Tour] ON [dbo].[TourServiceInvoiceLinks] ([TenantId], [TourId]);
+    CREATE INDEX [IX_TourServiceInvoiceLinks_Tenant_Service] ON [dbo].[TourServiceInvoiceLinks] ([TenantId], [TourServiceId]);
+    CREATE INDEX [IX_TourServiceInvoiceLinks_Tenant_Invoice] ON [dbo].[TourServiceInvoiceLinks] ([TenantId], [InvoiceId]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'Finance_InvoiceServiceAliases' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[Finance_InvoiceServiceAliases] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [NormalizedSupplierName] nvarchar(200) NOT NULL,
+        [SupplierVatId] nvarchar(60) NULL,
+        [NormalizedInvoiceKeyword] nvarchar(200) NULL,
+        [TargetServiceKeyword] nvarchar(200) NOT NULL,
+        [TargetServiceCategoryId] int NULL,
+        [DefaultVendorId] int NULL,
+        [HitCount] int NOT NULL DEFAULT 1,
+        [ConfidenceWeight] decimal(5,4) NOT NULL DEFAULT 0.9000,
+        [LearnedFromUserId] int NULL,
+        [LastUsedUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        [CreatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_Finance_InvoiceServiceAliases] PRIMARY KEY ([Id])
+    );
+    CREATE INDEX [IX_Finance_InvoiceServiceAliases_Tenant_Supplier] ON [dbo].[Finance_InvoiceServiceAliases] ([TenantId], [NormalizedSupplierName]);
+    CREATE INDEX [IX_Finance_InvoiceServiceAliases_Tenant_Vat] ON [dbo].[Finance_InvoiceServiceAliases] ([TenantId], [SupplierVatId]);
+END;
+
+IF NOT EXISTS (SELECT 1 FROM sys.tables WHERE name = 'TourExcursionSchedules' AND schema_id = SCHEMA_ID('dbo'))
+BEGIN
+    CREATE TABLE [dbo].[TourExcursionSchedules] (
+        [Id] int IDENTITY(1,1) NOT NULL,
+        [TenantId] int NOT NULL DEFAULT 1,
+        [TourId] int NOT NULL,
+        [DayNumber] int NOT NULL,
+        [ScheduledDate] datetime2 NOT NULL,
+        [TimeSlotType] nvarchar(24) NOT NULL DEFAULT 'DayTrip',
+        [ExcursionId] int NULL,
+        [ExcursionPackageId] int NULL,
+        [ExcursionName] nvarchar(200) NOT NULL DEFAULT '',
+        [Source] nvarchar(32) NOT NULL DEFAULT 'SalesPortal',
+        [UpdatedBy] nvarchar(200) NOT NULL DEFAULT 'System',
+        [UpdatedAtUtc] datetime2 NOT NULL DEFAULT GETUTCDATE(),
+        CONSTRAINT [PK_TourExcursionSchedules] PRIMARY KEY ([Id])
+    );
+    CREATE UNIQUE INDEX [UX_TourExcursionSchedules_Tenant_Tour_Day_Slot] ON [dbo].[TourExcursionSchedules] ([TenantId], [TourId], [DayNumber], [TimeSlotType]);
+    CREATE INDEX [IX_TourExcursionSchedules_Tenant_Tour] ON [dbo].[TourExcursionSchedules] ([TenantId], [TourId]);
 END;";
             await db.Database.ExecuteSqlRawAsync(sql, ct);
         }
@@ -1062,7 +1156,8 @@ AND NOT EXISTS (SELECT 1 FROM sys.indexes WHERE object_id = OBJECT_ID(N'[dbo].[{
                 ("Core.TourRoleTaskManagement", "Role-Based Tour Phase Tasks", "Core", "Status-triggered task templates, auto-assignment & personal role dashboards."),
                 ("Sourcing.MetadataHotelCatalogSync", "Unified Hotel Catalog Sync (RH/DFS)", "Sourcing", "Upserts RateHawk and DataForSEO regional hotels into tenant [dbo].[Hotels] with Contract-Rate Shield."),
                 ("AI.ChatGptBiDirectionalBridge", "Bi-Directional ChatGPT AI Bridge", "AI", "Tenant-bound OpenAPI 3.1 REST bridge with dry-run eval, approval queue & KB v1..vN rollback."),
-                ("Website.PublicLandingLive", "Public Website Landing Gate (WebsiteLive)", "Website", "Per-tenant public homepage switch at root '/'. Strictly OFF by default across all plans.")
+                ("Website.PublicLandingLive", "Public Website Landing Gate (WebsiteLive)", "Website", "Per-tenant public homepage switch at root '/'. Strictly OFF by default across all plans."),
+                ("Finance.StrictFinancialCloseGate", "Strict Financial Close Gate", "Finance", "Requires all Expense/Revenue lines Done/Waived before moving a Tour to Completed. Strictly OFF by default across all plans.")
             };
             foreach (var (key, name, cat, desc) in caps)
             {

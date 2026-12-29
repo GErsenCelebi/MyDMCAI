@@ -139,6 +139,11 @@ namespace MyDmc.Api.Data
         public DbSet<AiKnowledgeItemVersion> AiKnowledgeItemVersions { get; set; } = null!;
         public DbSet<AiBridgeEvaluationRun> AiBridgeEvaluationRuns { get; set; } = null!;
 
+        // Sprint M12 (#80/#81/#85/#88): Financial Closure Links, Self-Learning Aliases & Excursion Day-Slot Schedules
+        public DbSet<MyDmc.Api.Models.Finance.TourServiceInvoiceLink> TourServiceInvoiceLinks { get; set; } = null!;
+        public DbSet<MyDmc.Api.Models.Finance.FinanceInvoiceServiceAlias> FinanceInvoiceServiceAliases { get; set; } = null!;
+        public DbSet<TourExcursionSchedule> TourExcursionSchedules { get; set; } = null!;
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
             base.OnModelCreating(modelBuilder);
@@ -587,6 +592,26 @@ namespace MyDmc.Api.Data
             {
                 entity.HasIndex(t => new { t.TenantId, t.TourId, t.TourStatusCode });
                 entity.HasIndex(t => new { t.TenantId, t.AssignedRoleKey, t.AssignedUserId, t.Status });
+            });
+
+            // Sprint M12 indexes & unique constraints
+            modelBuilder.Entity<MyDmc.Api.Models.Finance.TourServiceInvoiceLink>(entity =>
+            {
+                entity.HasIndex(l => new { l.TenantId, l.TourId });
+                entity.HasIndex(l => new { l.TenantId, l.TourServiceId });
+                entity.HasIndex(l => new { l.TenantId, l.InvoiceId });
+            });
+
+            modelBuilder.Entity<MyDmc.Api.Models.Finance.FinanceInvoiceServiceAlias>(entity =>
+            {
+                entity.HasIndex(a => new { a.TenantId, a.NormalizedSupplierName });
+                entity.HasIndex(a => new { a.TenantId, a.SupplierVatId });
+            });
+
+            modelBuilder.Entity<TourExcursionSchedule>(entity =>
+            {
+                entity.HasIndex(s => new { s.TenantId, s.TourId, s.DayNumber, s.TimeSlotType }).IsUnique();
+                entity.HasIndex(s => new { s.TenantId, s.TourId });
             });
 
             // Ring 1 — EF Core Global Query Filters for every ITenantScopedEntity

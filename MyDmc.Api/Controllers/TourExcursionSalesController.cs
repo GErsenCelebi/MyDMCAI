@@ -11,6 +11,7 @@ using MyDmc.Api.Data;
 using MyDmc.Api.Models;
 using MyDmc.Api.Services;
 using MyDmc.Api.Services.DomainEvents;
+using MyDmc.Api.Services.Tours;
 
 namespace MyDmc.Api.Controllers
 {
@@ -20,12 +21,20 @@ namespace MyDmc.Api.Controllers
     {
         private readonly MyDmcDbContext _context;
         private readonly IMediator? _mediator;
+        private readonly ITourItineraryExcursionSyncService? _scheduleSync;
 
-        public TourExcursionSalesController(MyDmcDbContext context, IMediator? mediator = null)
+        public TourExcursionSalesController(
+            MyDmcDbContext context,
+            IMediator? mediator = null,
+            ITourItineraryExcursionSyncService? scheduleSync = null)
         {
             _context = context;
             _mediator = mediator;
+            _scheduleSync = scheduleSync;
         }
+
+        private ITourItineraryExcursionSyncService ResolveScheduleSync() =>
+            _scheduleSync ?? new TourItineraryExcursionSyncService(_context);
 
         private string? GetCorrelationId() => Request?.Headers["X-Correlation-Id"].FirstOrDefault();
 
@@ -56,7 +65,50 @@ namespace MyDmc.Api.Controllers
             return JsonSerializer.Serialize(normalized);
         }
 
-        // GET: api/tours/6128/excursion-sales
+        // PUT: api/tours/{tourId}/excursion-sales/schedule (Sprint M12B #85)
+        [HttpPut("schedule")]
+        public async Task<IActionResult> ScheduleExcursion(int tourId, [FromBody] ScheduleExcursionRequest req, CancellationToken ct)
+        {
+            if (req == null) return BadRequest(new { error = "Schedule request payload is required." });
+            var actorEmail = Request?.Headers["X-User-Email"].FirstOrDefault() ?? User?.FindFirstValue(ClaimTypes.Email) ?? "system";
+            var syncSvc = ResolveScheduleSync();
+            var result = await syncSvc.ScheduleExcursionAsync(tourId, req, actorEmail, ct);
+            if (!result.Success)
+            {
+                return StatusCode(result.StatusCode, new
+                {
+                    code = result.ErrorCode,
+                    error = result.ErrorMessage,
+                    conflictingExcursionName = result.ConflictingExcursionName,
+                    dayNumber = req.DayNumber
+                });
+            }
+
+            return Ok(new
+            {
+                schedule = result.Schedule,
+                operatingDays = await syncSvc.GetOperatingDaysAsync(tourId, ct),
+                schedules = await syncSvc.GetSchedulesAsync(tourId, ct)
+            });
+        }
+
+        // DELETE: api/tours/{tourId}/excursion-sales/schedule/{scheduleId}
+        [HttpDelete("schedule/{scheduleId:int}")]
+        public async Task<IActionResult> RemoveExcursionSchedule(int tourId, int scheduleId, CancellationToken ct)
+        {
+            var syncSvc = ResolveScheduleSync();
+            var removed = await syncSvc.RemoveScheduleAsync(tourId, scheduleId, ct);
+            if (!removed) return NotFound(new { error = "Schedule entry not found." });
+            return Ok(new
+            {
+                removed = true,
+                scheduleId,
+                operatingDays = await syncSvc.GetOperatingDaysAsync(tourId, ct),
+                schedules = await syncSvc.GetSchedulesAsync(tourId, ct)
+            });
+        }
+
+        private bool IsPlaceholder() => false;
         [HttpGet]
         public async Task<IActionResult> GetExcursionSales(int tourId)
         {
@@ -188,12 +240,15 @@ namespace MyDmc.Api.Controllers
                           e.Name.ToLower().Contains("danube") || e.Name.ToLower().Contains("karlovy") ||
                           e.Name.ToLower().Contains("hallstatt") || e.Name.ToLower().Contains("folklore")));
 
+                var syncSvc = ResolveScheduleSync();
+                var slotType = syncSvc.ClassifyTimeSlotType(e, e.TimeSlotType);
                 return new
                 {
                     id = e.Id,
                     name = e.Name,
                     code = code,
                     type = e.Type ?? "Excursion",
+                    timeSlotType = slotType,
                     price = e.Price,
                     salePrice = effectivePrice,
                     isSelected = isSelected,
@@ -269,13 +324,23 @@ namespace MyDmc.Api.Controllers
             DateTime? settledAt = existingSales.FirstOrDefault(s => s.SettledAt.HasValue)?.SettledAt;
             string? settledBy = existingSales.FirstOrDefault(s => !string.IsNullOrEmpty(s.SettledBy))?.SettledBy;
 
+            var scheduleSync = ResolveScheduleSync();
+            try { await scheduleSync.SyncItineraryExcursionsToSchedulesAsync(tourId); } catch { }
+            var operatingDays = await scheduleSync.GetOperatingDaysAsync(tourId);
+            var schedules = await scheduleSync.GetSchedulesAsync(tourId);
+            bool isItineraryScoped = schedules.Count > 0;
+
             return Ok(new
             {
                 tourId = tour.Id,
                 tourCode = tour.TourCode,
                 destination = tour.Destination,
                 arrivalDate = tour.ArrivalDate,
+                endDate = tour.EndDate,
                 accountingClosed = tour.AccountingClosed,
+                isItineraryScoped = isItineraryScoped,
+                operatingDays = operatingDays,
+                schedules = schedules,
                 projectCode = tour.Project?.ProjectCode ?? $"PRJ-{tour.ProjectId}",
                 projectName = tour.Project?.Description ?? "",
                 guideName = guideName,

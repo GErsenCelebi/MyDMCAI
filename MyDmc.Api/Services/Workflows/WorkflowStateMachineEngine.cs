@@ -134,17 +134,23 @@ namespace MyDmc.Api.Services.Workflows
         private readonly ITenantConfigurationComposer _composer;
         private readonly IEnumerable<IWorkflowTransitionGuard> _customGuards;
         private readonly IEnumerable<IPostTransitionOutboxHandler> _outboxHandlers;
+        private readonly ITenantCapabilityService? _capabilities;
+        private readonly IFeatureFlagService? _featureFlags;
 
         public WorkflowStateMachineEngine(
             MyDmcDbContext db,
             ITenantConfigurationComposer composer,
             IEnumerable<IWorkflowTransitionGuard> customGuards,
-            IEnumerable<IPostTransitionOutboxHandler> outboxHandlers)
+            IEnumerable<IPostTransitionOutboxHandler> outboxHandlers,
+            ITenantCapabilityService? capabilities = null,
+            IFeatureFlagService? featureFlags = null)
         {
             _db = db;
             _composer = composer;
             _customGuards = customGuards;
             _outboxHandlers = outboxHandlers;
+            _capabilities = capabilities;
+            _featureFlags = featureFlags;
         }
 
         public async Task<WorkflowStateMachineDto> GetStateMachineAsync(int tenantId, CancellationToken ct = default)
@@ -532,6 +538,17 @@ namespace MyDmc.Api.Services.Workflows
                     if (guard.Required != true) return null;
                     return tour.AccountingClosed ? null :
                         new TransitionBlockerDto(type, "ACCOUNTING_NOT_CLOSED", "Tour accounting period must be closed before this transition.");
+                }
+
+                case "ALL_FINANCIAL_ITEMS_SETTLED":
+                {
+                    var openLines = (tour.TourServices ?? Array.Empty<TourService>())
+                        .Where(s => !string.Equals(s.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                                    !string.Equals(s.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase))
+                        .Select(s => $"{s.Description} (€{s.TotalAmount:F2})")
+                        .ToList();
+                    return openLines.Count == 0 ? null :
+                        new TransitionBlockerDto(type, "UNSETTLED_FINANCIAL_ITEMS", $"{openLines.Count} financial item(s) remain Open.", openLines);
                 }
 
                 default:

@@ -99,6 +99,24 @@ namespace MyDmc.Api.Models
         [MaxLength(120)]
         public string? DataForSeoHotelId { get; set; }
 
+        // Sprint M12 (#80/#88): Line-level financial closure, attribution, Paid flag & canonical Day/Night slot
+        [MaxLength(20)]
+        public string FinancialCloseStatus { get; set; } = "Open"; // Open | Done | Waived
+        [MaxLength(30)]
+        public string? DoneMethod { get; set; } // Manual | CashflowAutoSettled | InvoiceAutoLinked | Waived
+        public int? MarkedDoneByUserId { get; set; }
+        [MaxLength(150)]
+        public string? MarkedDoneByName { get; set; }
+        [MaxLength(80)]
+        public string? MarkedDoneByRole { get; set; }
+        public DateTime? MarkedDoneAtUtc { get; set; }
+        [MaxLength(500)]
+        public string? DoneNotes { get; set; }
+        public int? LinkedInvoiceId { get; set; }
+        public bool IsPaid { get; set; } = false;
+        [MaxLength(16)]
+        public string? TimeOfDay { get; set; } // Day | Night | null
+
         [System.Text.Json.Serialization.JsonIgnore]
         public Tour? Tour { get; set; }
         [System.Text.Json.Serialization.JsonIgnore]

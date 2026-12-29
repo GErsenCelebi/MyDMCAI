@@ -190,6 +190,9 @@ namespace MyDmc.Api.Services.Finance
             _context.PaymentAllocations.Add(allocation);
             await _context.SaveChangesAsync(ct);
 
+            // Sprint M12 (#80): Auto-mark linked TourService(s) Done when milestone or invoice settles
+            await AutoMarkLinkedServicesSettledAsync(milestone, invoice, actorEmail, now, ct);
+
             await LogDomainOutboxAsync(tourId, "PaymentAllocated", $"{{\"allocationId\":{allocation.Id},\"amount\":{normalizedAmount}}}", ct);
 
             return new AllocationResultDto
@@ -288,6 +291,9 @@ namespace MyDmc.Api.Services.Finance
             _context.PaymentAllocations.Add(allocation);
             await _context.SaveChangesAsync(ct);
 
+            // Sprint M12 (#80): Auto-mark linked TourService(s) Done when child milestone or invoice settles
+            await AutoMarkLinkedServicesSettledAsync(child, invoice, actorEmail, now, ct);
+
             await LogDomainOutboxAsync(child.TourId, "ProjectDepositDrawdown", $"{{\"projectId\":{req.ProjectId},\"amount\":{amount}}}", ct);
 
             return new AllocationResultDto
@@ -348,6 +354,72 @@ namespace MyDmc.Api.Services.Finance
                 .AsNoTracking()
                 .Where(a => a.SourceUmbrellaMilestoneId == umbrellaMilestoneId)
                 .SumAsync(a => a.AllocatedAmount, ct);
+        }
+
+        private async Task AutoMarkLinkedServicesSettledAsync(
+            CashflowMilestone? milestone,
+            Invoice? invoice,
+            string actorEmail,
+            DateTime now,
+            CancellationToken ct)
+        {
+            var touched = false;
+            var actorLabel = string.IsNullOrWhiteSpace(actorEmail) ? "System" : actorEmail;
+
+            if (milestone != null && milestone.IsSettled && milestone.LinkedTourServiceId.HasValue)
+            {
+                var svc = await _context.TourServices
+                    .FirstOrDefaultAsync(s => s.Id == milestone.LinkedTourServiceId.Value, ct);
+                if (svc != null &&
+                    !string.Equals(svc.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                    !string.Equals(svc.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase))
+                {
+                    svc.FinancialCloseStatus = "Done";
+                    svc.DoneMethod = "CashflowAutoSettled";
+                    svc.IsPaid = true;
+                    svc.MarkedDoneByName = $"System (via {actorLabel})";
+                    svc.MarkedDoneByRole = "CashflowAuto";
+                    svc.MarkedDoneAtUtc = now;
+                    svc.DoneNotes = $"Auto-settled from CashflowMilestone #{milestone.Id}.";
+                    touched = true;
+                }
+            }
+
+            if (invoice != null && invoice.PaymentStatus == InvoicePaymentStatus.Paid)
+            {
+                invoice.IsFinanciallyDone = true;
+                var linkedSvcIds = await _context.TourServiceInvoiceLinks
+                    .Where(l => l.InvoiceId == invoice.Id)
+                    .Select(l => l.TourServiceId)
+                    .Distinct()
+                    .ToListAsync(ct);
+
+                if (linkedSvcIds.Count > 0)
+                {
+                    var svcs = await _context.TourServices
+                        .Where(s => linkedSvcIds.Contains(s.Id))
+                        .ToListAsync(ct);
+                    foreach (var svc in svcs)
+                    {
+                        svc.IsPaid = true;
+                        if (!string.Equals(svc.FinancialCloseStatus, "Done", StringComparison.OrdinalIgnoreCase) &&
+                            !string.Equals(svc.FinancialCloseStatus, "Waived", StringComparison.OrdinalIgnoreCase))
+                        {
+                            svc.FinancialCloseStatus = "Done";
+                            svc.DoneMethod = "CashflowAutoSettled";
+                            svc.MarkedDoneByName = $"System (via {actorLabel})";
+                            svc.MarkedDoneByRole = "CashflowAuto";
+                            svc.MarkedDoneAtUtc = now;
+                        }
+                        touched = true;
+                    }
+                }
+            }
+
+            if (touched)
+            {
+                await _context.SaveChangesAsync(ct);
+            }
         }
 
         private async Task LogDomainOutboxAsync(int? tourId, string eventType, string payloadJson, CancellationToken ct)
